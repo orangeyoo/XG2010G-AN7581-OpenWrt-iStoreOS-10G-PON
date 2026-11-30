@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WIRO U-Boot · XG2010G</title>
+<style>
+:root{
+  color-scheme:light;
+  --ink:#162334;--ink-2:#35465a;--muted:#56677a;--quiet:#637386;
+  --line:#d9e1e9;--line-strong:#718297;--canvas:#f4f7fa;--surface:#fff;--soft:#edf2f7;
+  --action:#0870cf;--action-strong:#075ca9;--action-soft:#e9f3fc;
+  --healthy:#087a5b;--healthy-soft:#e7f5f0;--warning:#a75f08;--warning-soft:#fff4df;
+  --danger:#c23740;--danger-soft:#fff0f1;--rail:#0d1825;--rail-raised:#162538;
+  --rail-text:#edf4fb;--rail-muted:#aab8c8;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{min-height:100%;margin:0}
+body{min-width:320px;overflow-x:hidden;color:var(--ink);background:var(--canvas);font:14px/1.55 ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif}
+button,input,select{font:inherit}
+button{touch-action:manipulation}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid rgba(8,112,207,.28);outline-offset:2px}
+.topbar{position:relative;z-index:2;min-height:62px;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:10px 24px;border-bottom:1px solid var(--line);background:var(--surface)}
+.brand{min-width:0;display:flex;align-items:center;gap:12px}
+.brand-logo{display:block;width:166px;height:auto;flex:0 0 auto}
+.brand-copy{min-width:0;padding-left:12px;border-left:1px solid var(--line)}
+.brand-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:760}
+.brand-subtitle{display:block;color:var(--quiet);font-size:11px}
+.top-actions{display:flex;align-items:center;gap:20px}
+.endpoint{display:flex;align-items:baseline;gap:8px;color:var(--quiet);font-size:11px}
+.endpoint strong{color:var(--ink-2);font:12px ui-monospace,SFMono-Regular,Consolas,monospace}
+.language-switch{display:inline-flex;align-items:center;min-height:36px;padding:3px;border:1px solid var(--line);border-radius:9px;background:var(--soft)}
+.language-switch button{min-width:48px;min-height:28px;padding:0 10px;border:0;border-radius:6px;color:var(--quiet);background:transparent;cursor:pointer;font-size:12px;font-weight:700}
+.language-switch button[aria-pressed="true"]{color:var(--action-strong);background:var(--surface)}
+.shell{min-height:calc(100svh - 62px);display:grid;grid-template-columns:264px minmax(0,1fr)}
+.rail{min-height:calc(100svh - 62px);display:flex;flex-direction:column;padding:28px 20px 22px;color:var(--rail-text);background:var(--rail)}
+.rail-kicker{margin:0;color:#7fa8ce;font-size:11px;font-weight:760;letter-spacing:.1em;text-transform:uppercase}
+.rail-title{margin:6px 0 0;font-size:20px;line-height:1.25;font-weight:760}
+.rail-copy{margin:8px 0 0;color:var(--rail-muted);font-size:12px}
+.step-nav{display:grid;gap:8px;margin-top:28px}
+.step-button{width:100%;min-height:68px;display:grid;grid-template-columns:minmax(0,1fr);align-items:center;padding:10px 12px;border:1px solid transparent;border-radius:9px;color:var(--rail-muted);background:transparent;cursor:pointer;text-align:left}
+.step-button:hover{color:var(--rail-text);background:var(--rail-raised)}
+.step-button.active{color:var(--rail-text);border-color:#39506a;background:var(--rail-raised)}
+.step-button:disabled{cursor:default;opacity:.48}
+.step-copy{min-width:0}
+.step-copy strong{display:block;color:inherit;font-size:13px;font-weight:730}
+.step-copy span{display:block;margin-top:2px;color:#8496a8;font-size:11px}
+.rail-boundary{margin-top:auto;padding:16px;border:1px solid #2b3c50;border-radius:9px;background:var(--rail-raised)}
+.rail-boundary strong{display:block;font-size:12px}
+.rail-boundary p{margin:6px 0 0;color:var(--rail-muted);font-size:11px;line-height:1.55}
+.rail-meta{margin:16px 2px 0;color:#75899d;font-size:10px;overflow-wrap:anywhere}
+.rail-meta span{display:block}
+.rail-meta span+span{margin-top:3px}
+.main{min-width:0;padding:36px 40px 48px}
+.main-inner{width:min(980px,100%);margin:0 auto}
+.hero{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;margin-bottom:20px}
+.hero-copy{min-width:0}
+.eyebrow{margin:0 0 7px;color:var(--action);font-size:11px;font-weight:780;letter-spacing:.08em;text-transform:uppercase}
+.hero h1{margin:0;font-size:30px;line-height:1.18;font-weight:780;letter-spacing:-.018em}
+.hero p:last-child{max-width:690px;margin:10px 0 0;color:var(--muted)}
+.detected{min-width:155px;flex:0 0 auto;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+.detected span{display:block;color:var(--quiet);font-size:10px;font-weight:740;text-transform:uppercase}
+.detected strong{display:block;margin-top:3px;color:var(--ink-2);font-size:12px;font-weight:720;overflow-wrap:anywhere}
+.surface{overflow:hidden;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.facts{display:grid;grid-template-columns:1fr 1fr 1fr;border-bottom:1px solid var(--line);background:var(--soft)}
+.fact{min-width:0;padding:17px 20px;border-left:1px solid var(--line)}
+.fact:first-child{border-left:0}
+.fact-label{display:block;color:var(--quiet);font-size:10px;font-weight:760;letter-spacing:.05em;text-transform:uppercase}
+.fact-value{display:block;margin-top:5px;color:var(--ink-2);font-size:12px;font-weight:660;overflow-wrap:anywhere}
+.workspace{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(240px,.85fr);gap:24px;padding:28px 30px 30px}
+.workspace>*,.field,.file-picker,.details-body>*{min-width:0}
+.form-stack{min-width:0;display:grid;gap:20px;align-content:start}
+.form-stack label{display:block;margin-bottom:8px;color:var(--ink-2);font-size:12px;font-weight:730}
+.form-stack p{margin:0;color:var(--muted);font-size:12px}
+.form-stack .field-help{margin:7px 0 0;color:var(--quiet);font-size:11px}
+select{width:100%;min-height:44px;padding:0 12px;border:1px solid var(--line-strong);border-radius:6px;color:var(--ink);background:var(--surface);max-width:100%;min-width:0}
+input:disabled,select:disabled,button:disabled{cursor:default;opacity:.52}
+button.action,button.primary,button.danger{min-height:44px;padding:0 16px;border:1px solid var(--line-strong);border-radius:6px;color:var(--ink-2);background:var(--surface);cursor:pointer;font-size:13px;font-weight:700}
+button.primary{min-height:46px;padding:0 18px;border-color:var(--action-strong);color:#fff;background:var(--action);font-size:14px;font-weight:760}
+button.danger{border-color:var(--danger);color:var(--danger);font-weight:730}
+button.action:hover:not(:disabled){background:var(--soft)}
+button.primary:hover:not(:disabled){background:var(--action-strong)}
+button.danger:hover:not(:disabled){background:var(--danger-soft)}
+input.pick-input{position:absolute;width:1px;min-height:0;padding:0;opacity:0;pointer-events:none}
+.file-picker{min-height:48px;display:grid;grid-template-columns:auto minmax(0,1fr);overflow:hidden;border:1px solid var(--line-strong);border-radius:6px;background:var(--soft)}
+.choose-button{min-height:46px;padding:0 16px;border:0;border-right:1px solid var(--line);color:var(--action-strong);background:var(--surface);cursor:pointer;font-weight:730}
+.choose-button:hover:not(:disabled){background:var(--action-soft)}
+.file-name{min-width:0;display:block;line-height:46px;padding:0 14px;overflow:hidden;color:var(--quiet);text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.file-name.sel{color:var(--ink-2);font-weight:650}
+.action-row{display:flex;align-items:center;justify-content:space-between;gap:18px;padding-top:18px;border-top:1px solid var(--line)}
+.action-note{flex:1;min-width:0;max-width:340px;margin:0;color:var(--quiet);font-size:11px}
+.action-row button{min-width:190px;min-height:46px;flex:0 0 auto}
+.secondary-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:16px;border-top:1px solid var(--line);flex-wrap:wrap}
+.secondary-bar span{color:var(--quiet);font-size:11px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btns button.action{min-height:36px;padding:0 14px;font-size:12px;font-weight:660}
+details.repair{border:1px solid var(--line);border-radius:9px;background:#fbfcfd}
+details.repair summary{cursor:pointer;font-weight:720;font-size:12px;color:var(--quiet);padding:11px 14px;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px}
+details.repair summary::-webkit-details-marker{display:none}
+details.repair summary:after{content:"+";color:var(--quiet);font-weight:700}
+details.repair[open] summary:after{content:"–"}
+details.repair .details-body{padding:4px 14px 14px;display:grid;gap:16px;border-top:1px solid var(--line)}
+.repair-block{display:grid;gap:10px}
+.repair-block+.repair-block{padding-top:14px;border-top:1px solid var(--line)}
+.repair-block h3{margin:0;font-size:13px;font-weight:740;color:var(--ink-2)}
+.repair-row{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.repair-row button{min-height:38px;min-width:128px;flex:0 0 auto;font-size:12px}
+#boardDataList{display:grid;gap:14px}
+.board-item{display:grid;gap:8px}
+.impact{align-self:start;padding:18px;border:1px solid #e2c889;border-radius:9px;background:var(--warning-soft)}
+.impact-label{margin:0;color:var(--warning);font-size:10px;font-weight:780;letter-spacing:.06em;text-transform:uppercase}
+.impact h2{margin:5px 0 0;color:#70430d;font-size:15px;font-weight:760}
+.impact p{margin:8px 0 0;color:#785a32;font-size:12px}
+.impact ul{margin:13px 0 0;padding-left:18px;color:#705633;font-size:11px;line-height:1.7}
+.progress-section{padding:22px 30px 26px;border-top:1px solid var(--line);background:#fbfcfd}
+.progress-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:7px}
+.progress-head strong{font-size:13px}
+.state{min-width:72px;min-height:28px;display:inline-flex;align-items:center;justify-content:center;padding:4px 9px;border-radius:5px;color:var(--quiet);background:var(--soft);font-size:10px;font-weight:760}
+.state[data-tone="working"]{color:var(--action-strong);background:var(--action-soft)}
+.state[data-tone="success"]{color:var(--healthy);background:var(--healthy-soft)}
+.state[data-tone="error"]{color:var(--danger);background:var(--danger-soft)}
+.status-message{min-height:19px;margin:0 0 10px;color:var(--muted);font-size:11px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.status-text{min-width:0;flex:1}
+.progress-rows{margin-bottom:4px}
+.progress-row{min-height:38px;display:grid;grid-template-columns:116px minmax(0,1fr) 44px;align-items:center;gap:12px;border-top:1px solid var(--line)}
+.progress-label{color:var(--ink-2);font-size:11px;font-weight:720;white-space:nowrap}
+.progress-track{height:6px;overflow:hidden;border-radius:3px;background:#e4eaf0}
+.progress-fill{width:0;height:100%;border-radius:3px;background:var(--action);transition:width .2s ease}
+.progress-row.complete .progress-fill{background:var(--healthy)}
+.progress-percent{text-align:right;color:var(--quiet);font:10px ui-monospace,SFMono-Regular,Consolas,monospace}
+.reboot-banner{margin-top:12px;padding:12px 14px;border:1px solid #9ad3c2;border-radius:8px;background:var(--healthy-soft);color:#065740;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px;font-weight:650}
+.reboot-banner p{margin:0;flex:1;min-width:0}
+.reboot-banner button{min-height:32px;padding:0 12px;border:1px solid #087a5b;border-radius:6px;background:var(--surface);color:#065740;cursor:pointer;font-size:11px;font-weight:730}
+.reboot-banner button:hover:not(:disabled){background:#f0faf6}
+#transfer{color:var(--quiet);font:10px ui-monospace,SFMono-Regular,Consolas,monospace}
+#cancel{min-height:30px;padding:0 12px;border:1px solid var(--line-strong);border-radius:6px;background:var(--surface);color:var(--danger);cursor:pointer;font-size:11px;font-weight:730}
+#output{white-space:pre-wrap;word-break:break-word;max-height:280px;overflow:auto;margin:12px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink-2);font:11px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace}
+#output:empty{display:none}
+.footer{padding:16px 2px 0;color:var(--quiet);text-align:center;font-size:10px}
+@media(max-width:900px){.shell{grid-template-columns:minmax(0,1fr);align-content:start}.rail{min-height:0;padding:18px 20px}.rail-head{display:none}.step-nav{grid-template-columns:1fr 1fr 1fr;margin-top:0}.step-button{min-height:58px}.rail-boundary,.rail-meta{display:none}.main{padding:28px 24px 40px}}
+@media(max-width:700px){.topbar{align-items:center;gap:12px;padding:10px 14px}.brand-logo{width:148px}.brand-copy,.endpoint{display:none}.top-actions{gap:8px}.main{padding:24px 14px 34px}.hero{display:block}.detected{width:100%;margin-top:14px}.facts{grid-template-columns:1fr}.fact{border-left:0;border-top:1px solid var(--line)}.fact:first-child{border-top:0}.workspace{grid-template-columns:minmax(0,1fr);padding:22px 18px}.impact{grid-row:1}.progress-section{padding:20px 18px 22px}}
+@media(max-width:560px){.action-row,.repair-row{flex-direction:column;align-items:stretch}.action-row button,.repair-row button{width:100%;min-width:0}.action-note{max-width:none}.secondary-bar{flex-direction:column;align-items:stretch}.btns{width:100%}.btns button{flex:1;min-width:0}.reboot-banner{flex-direction:column;align-items:stretch}.reboot-banner button{width:100%}}
+@media(max-width:500px){.brand-logo{width:136px}.language-switch button{min-width:42px;padding:0 7px}.rail{padding:12px}.step-nav{gap:6px}.step-button{min-height:54px;padding:8px}.step-copy strong{font-size:12px}.step-copy span{display:none}.hero h1{font-size:25px}.progress-row{grid-template-columns:104px minmax(0,1fr) 38px;gap:8px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <svg class="brand-logo" viewBox="0 0 376 74" role="img" aria-label="WIRO"><path fill="#0870cf" fill-rule="evenodd" d="M90.7 12.5l-0.6 1-2.6 2.9-1-0.1-3-2-4-2.1-5-2-7-1.8-5-0.6h-4l-5 0.5-4 0.8-4 1.2-8 3.7-4 2.6-1-0.6-1.5-1.5-0.8-1-0.4-1 2.7-2.2 2-1.1 8-3.9 7-2.1 4-0.6 1-0.4 4-0.2 7 0.2 6 1 3 0.9 4 1.4 6 2.7ZM82.3 22.5l-2.8 3.4h-1l-5-2.8-3-1-3-0.9-6-0.5-1-0.4-2 0.5-4 0.2-5 1.2-3 1.1-5 2.8-3.5-3.6 0.5-1 6-3.4 8.1-2.6 4.9-0.6 7 0.1 7 1.4 5 1.9 2 1.1 3.4 2.1ZM3.2 25.5l0.3-0.9h14l1 0.3 0.6 0.6 26.8 34 0.4 1-0.4 1-6.4 7.9-1-0.2-1-1.2-30.8-38.5ZM117 25.5l-34.5 42.7-1 1.1h-1l-6.2-7.8-0.4-1 0.4-1 26.8-34 1.4-0.9 14-0.1ZM70.9 32.5v1l-10.4 13.7-1-0.3-10.2-13.4 0.2-1.2 3-1.2 3-0.9 3-0.4 6 0.3 3 0.9ZM60.5 69.4l-1-0.2-1.4-1.7-4.4-6-12.7-16v-1l4.5-5.7 1-0.5 13 16.7 1 0.1 13-16.5 1-0.3 4.6 6.2 0.1 1Z"/><path fill="#0d1825" fill-rule="evenodd" d="M129.2 34.5v-1l5.3-5.8 1-0.3h25l0.5 1.1-4.5 5.5-1 0.6ZM178.5 39.7l-21 23-8 0.1-1.1-0.3-0.3-1-0.2-10-0.3-2 0.1-5-0.6-2v-4l0.4-1.2 8-0.2 0.5 0.4 0.2 6 0.4 1v6l0.9 0.3 4.5-5.3 6.7-7 0.6-1 9.2-9.8 1-0.3h7l1.1 1.1-0.1 4 0.4 2 0.2 11 0.4 2-0.1 3 1.1 0.2 5-5.8 16-16.8 1-0.6h10.3l0.1 1-15.5 16-0.6 1-16.3 17.2-8 0.1-1.2-0.3-0.3-1-0.1-10-0.5-2-0.3-9ZM213.1 62.5v-1l0.7-1 1.4-3 5.6-10 9.4-18 1.3-1.8 1-0.3 8.2 0.1 0.8 1-1.3 2-7.4 14-3.5 6-3.6 7-3 5-1.2 0.3h-8ZM278.7 49.5l17.5 17-0.7 0.7-11-0.2-2-1.7-8-8-1-0.6-7-7-1-0.6h-14l-1.3 1.4-5.2 10-1.5 2.2-8 0.1-1-0.3 0.2-1 1.4-3 0.8-1 7.3-14 1.3-1.6 43-0.1 1-0.2 1.3-1.1 0.4-1 2.5-4-0.2-0.5-1-0.4h-43l-0.2-1.1 1.7-3 1.5-1.8 1-0.7 2-0.6h45l3 0.9 1.4 1.2 0.6 2-0.7 2-6.2 11-0.7 1-2.4 2.3-2 1-2 0.3h-12ZM328.9 34.5l3.2-6 0.4-0.4 1-0.2h33l2 0.3 1.5 1.3 0.5 1 0.1 1-0.5 2-13.3 24-2.3 2.6-2 1.4-4 1.3h-39l-3-1.2-1.2-1.1-0.9-3 0.1-1 1-3 12-22 2-2 2-1.2 4-0.8 3-0.1 0.5 1.1-0.8 1-3.6 7-2.4 4-1.4 3-0.7 1-1.4 3-3.5 6-0.3 1 0.6 0.7 32-0.1 1-0.7 1.3-1.9 7.4-14 1.4-2 0.2-1-0.3-0.3h-1h-28Z"/></svg>
+    <span class="brand-copy">
+      <strong class="brand-name" id="model">—</strong>
+      <span class="brand-subtitle" data-t="brandSubtitle">恢复控制台</span>
+    </span>
+  </div>
+  <div class="top-actions">
+    <div class="endpoint"><span data-t="endpoint">管理地址</span><strong>192.168.255.1</strong></div>
+    <div class="language-switch" role="group" aria-label="Language">
+      <button type="button" id="langZh" aria-pressed="true">中文</button>
+      <button type="button" id="langEn" aria-pressed="false">EN</button>
+    </div>
+  </div>
+</header>
+<div class="shell">
+  <aside class="rail">
+    <div class="rail-head">
+      <p class="rail-kicker">Recovery</p>
+      <h2 class="rail-title" data-t="railTitle">恢复与更新</h2>
+      <p class="rail-copy" data-t="railCopy">默认用于更新系统固件；需要升级引导或备份数据时在下方切换。</p>
+    </div>
+    <nav class="step-nav" aria-label="Sections">
+      <button class="step-button active" type="button" data-tab="flash" aria-current="page">
+        <span class="step-copy"><strong data-t="navFlash">更新系统固件</strong><span data-t="navFlashHint">刷入 OpenWrt / iStoreOS 固件</span></span>
+      </button>
+      <button class="step-button" type="button" data-tab="uboot">
+        <span class="step-copy"><strong data-t="navUboot">更新 U-Boot</strong><span data-t="navUbootHint">升级启动引导程序</span></span>
+      </button>
+      <button class="step-button" type="button" data-tab="backup">
+        <span class="step-copy"><strong data-t="navBackup">备份</strong><span data-t="navBackupHint">导出分区与出厂数据</span></span>
+      </button>
+    </nav>
+    <div class="rail-boundary">
+      <strong data-t="boundaryTitle">安全提示</strong>
+      <p data-t="boundaryCopy">文件完整上传前不会擦写闪存；上传失败或取消时，设备数据保持原样。</p>
+    </div>
+    <div class="rail-meta">
+      <span id="railVersion">—</span>
+      <span>UI Build 2.2</span>
+    </div>
+  </aside>
+  <main class="main">
+    <div class="main-inner">
+      <header class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow" data-t="eyebrow">RECOVERY / 恢复模式</p>
+          <h1 id="pageTitle">更新系统固件</h1>
+          <p id="pageCopy">选择固件文件后点击按钮开始更新，写入期间请勿断电。</p>
+        </div>
+        <div class="detected">
+          <span data-t="model">机型</span>
+          <strong id="detectedModel">—</strong>
+        </div>
+      </header>
+      <section class="surface">
+        <div class="facts">
+          <div class="fact"><span class="fact-label">RAM / Flash</span><span class="fact-value" id="memory">—</span></div>
+          <div class="fact"><span class="fact-label" data-t="version">版本</span><span class="fact-value" id="version">—</span></div>
+          <div class="fact"><span class="fact-label" data-t="storageTitle">存储布局</span><span class="fact-value" id="storageSummary">—</span></div>
+        </div>
+        <section class="workspace" id="tab-flash">
+          <div class="form-stack">
+            <div class="field">
+              <label for="firmware" data-t="fwLabel">系统固件文件（sysupgrade.itb / .bin）</label>
+              <input id="firmware" type="file" accept=".bin,.itb">
+              <p class="field-help" data-t="fwHelp">选择对应的系统固件文件，然后点击下方“上传并更新固件”。</p>
+            </div>
+            <div class="action-row">
+              <p class="action-note" data-t="fwNote">文件完整上传后才会开始写入，期间请保持供电稳定。</p>
+              <button id="flashButton" class="primary" data-t="uploadFlash">上传并更新固件</button>
+            </div>
+            <div class="secondary-bar">
+              <span data-t="bootNote">不需要更新固件？也可以直接启动或重启设备。</span>
+              <div class="btns">
+                <button class="action" data-action="boot-production" data-t="bootSystem">启动系统</button>
+                <button class="action" data-action="reset" data-t="reboot">重启</button>
+              </div>
+            </div>
+            <details class="repair" id="repairSection" hidden>
+              <summary data-t="repairSummary">设备维修（一般不需要）</summary>
+              <div class="details-body">
+                <div class="repair-block" id="ubiManagement" hidden>
+                  <h3 data-t="rebuildTitle">重建 UBI 存储</h3>
+                  <div class="repair-row">
+                    <p class="action-note" data-t="firstInstall">仅在首次刷机或存储区损坏时使用。重建会清空系统区中的全部数据。</p>
+                    <button id="rebuildButton" class="danger" data-t="rebuild">重建 UBI</button>
+                  </div>
+                </div>
+                <div class="repair-block" id="boardDataSection" hidden>
+                  <h3 data-t="boardData">板级数据（Factory）</h3>
+                  <div id="boardDataList"></div>
+                </div>
+              </div>
+            </details>
+          </div>
+          <aside class="impact">
+            <p class="impact-label" data-t="impactLabel">注意事项</p>
+            <h2 data-t="fwImpactTitle">更新系统固件</h2>
+            <p data-t="fwImpactCopy">写入新固件会替换现有系统。请在文件完整上传并显示完成后再操作设备。</p>
+            <ul>
+              <li data-t="fwRule1">先选择 .itb 或 .bin 固件文件，再点击更新。</li>
+              <li data-t="fwRule2">文件未传完或校验未通过时，不会改动设备。</li>
+              <li data-t="fwRule3">写入过程中切勿断开电源或网线。</li>
+            </ul>
+          </aside>
+        </section>
+        <section class="workspace" id="tab-uboot" hidden>
+          <div class="form-stack">
+            <div class="field">
+              <label for="uboot" data-t="ubootLabel">U-Boot 固件文件（bl31-uboot.fip）</label>
+              <input id="uboot" type="file" accept=".fip,.bin">
+              <p class="field-help" data-t="ubootHelp">文件不得超过 1 MiB，写入后将在下次重启时生效。</p>
+            </div>
+            <div class="action-row">
+              <p class="action-note" data-t="ubootNote">仅升级启动引导程序，不会删除现有系统固件。</p>
+              <button id="ubootButton" class="primary" data-t="uploadUboot">上传并更新 U-Boot</button>
+            </div>
+          </div>
+          <aside class="impact">
+            <p class="impact-label" data-t="impactLabel">注意事项</p>
+            <h2 data-t="ubootImpactTitle">更新 U-Boot 启动程序</h2>
+            <p data-t="ubootImpactCopy">此操作会替换设备的 U-Boot 引导程序，更新完成后将在下次启动时生效。</p>
+            <ul>
+              <li data-t="ubootRule1">仅使用本机型专用的 bl31-uboot.fip 文件。</li>
+              <li data-t="ubootRule2">镜像大小不得超过 1 MiB（fip 卷上限）。</li>
+              <li data-t="ubootRule3">写入期间切勿断电，完成后请重启设备。</li>
+            </ul>
+          </aside>
+        </section>
+        <section class="workspace" id="tab-backup" hidden>
+          <div class="form-stack">
+            <div class="field">
+              <label for="backupTarget" data-t="target">选择要备份的区域</label>
+              <select id="backupTarget"></select>
+              <p id="backupHint" class="field-help"></p>
+            </div>
+            <div class="action-row">
+              <p class="action-note" data-t="backupNote">备份为只读导出，不会修改设备上的任何数据。</p>
+              <button id="backupButton" class="primary" data-t="download">下载备份</button>
+            </div>
+          </div>
+          <aside class="impact">
+            <p class="impact-label" data-t="impactLabel">注意事项</p>
+            <h2 data-t="backupImpactTitle">只读数据导出</h2>
+            <p data-t="backupImpactCopy">建议在更新前先备份重要分区（如 factory）。大分区会自动分段下载并合并保存。</p>
+            <ul>
+              <li data-t="backupRule1">导出过程不会擦除或改写闪存。</li>
+              <li data-t="backupRule2">下载期间请保持页面开启和网线连接。</li>
+            </ul>
+          </aside>
+        </section>
+        <section class="progress-section" aria-label="Progress">
+          <div class="progress-head">
+            <strong data-t="progressTitle">操作进度</strong>
+            <span class="state" id="state" data-tone="idle">—</span>
+          </div>
+          <div class="status-message"><span class="status-text" id="statusText"></span><span id="transfer"></span><button id="cancel" hidden data-t="cancel">取消传输</button></div>
+          <div class="progress-rows" id="stageRows">
+            <div class="progress-row" id="rowUpload"><span class="progress-label" data-t="stUpload">上传</span><div class="progress-track"><div class="progress-fill" id="progressFill"></div></div><span class="progress-percent" id="pctUpload">0%</span></div>
+            <div class="progress-row" id="rowVerify"><span class="progress-label" data-t="stVerify">校验</span><div class="progress-track"><div class="progress-fill" id="fillVerify"></div></div><span class="progress-percent" id="pctVerify">0%</span></div>
+            <div class="progress-row" id="rowWrite"><span class="progress-label" data-t="stWrite">写入</span><div class="progress-track"><div class="progress-fill" id="fillWrite"></div></div><span class="progress-percent" id="pctWrite">0%</span></div>
+            <div class="progress-row" id="rowReadback"><span class="progress-label" data-t="stReadback">回读校验</span><div class="progress-track"><div class="progress-fill" id="fillReadback"></div></div><span class="progress-percent" id="pctReadback">0%</span></div>
+            <div class="progress-row" id="rowPrepare" hidden><span class="progress-label" data-t="stPrepare">准备</span><div class="progress-track"><div class="progress-fill" id="fillPrepare"></div></div><span class="progress-percent" id="pctPrepare">0%</span></div>
+            <div class="progress-row" id="rowDownload" hidden><span class="progress-label" data-t="stDownload">下载</span><div class="progress-track"><div class="progress-fill" id="fillDownload"></div></div><span class="progress-percent" id="pctDownload">0%</span></div>
+          </div>
+          <div class="reboot-banner" id="rebootBanner" hidden>
+            <p id="rebootMsg"></p>
+            <button type="button" id="cancelReboot" data-t="cancelReboot">取消自动重启</button>
+          </div>
+          <pre id="output"></pre>
+        </section>
+      </section>
+      <footer class="footer">XG2010G Web Recovery · WIRO · UI Build 2.2</footer>
+    </div>
+  </main>
+</div>
+<script>
+'use strict';
+const words={
+zh:{brandSubtitle:'恢复控制台',endpoint:'管理地址',eyebrow:'RECOVERY / 恢复模式',railTitle:'恢复与更新',railCopy:'默认用于更新系统固件；需要升级引导或备份数据时在下方切换。',boundaryTitle:'安全提示',boundaryCopy:'文件完整上传前不会擦写闪存；上传失败或取消时，设备数据保持原样。',navFlash:'更新系统固件',navFlashHint:'刷入 OpenWrt / iStoreOS 固件',navUboot:'更新 U-Boot',navUbootHint:'升级启动引导程序',navBackup:'备份',navBackupHint:'导出分区与出厂数据',pageFlashTitle:'更新系统固件',pageFlashCopy:'选择固件文件后点击按钮开始更新，写入期间请勿断电。',pageUbootTitle:'更新 U-Boot',pageUbootCopy:'选择本机型的 bl31-uboot.fip 文件以升级启动引导程序。',pageBackupTitle:'备份数据',pageBackupCopy:'选择需要保存的分区或卷，导出为 .bin 文件到本地电脑。',chooseFile:'选择文件',noFile:'未选择文件',fwLabel:'系统固件文件（sysupgrade.itb / .bin）',fwHelp:'选择对应的系统固件文件，然后点击下方“上传并更新固件”。',fwNote:'文件完整上传后才会开始写入，期间请保持供电稳定。',uploadFlash:'上传并更新固件',bootNote:'不需要更新固件？也可以直接启动或重启设备。',bootSystem:'启动系统',reboot:'重启',repairSummary:'设备维修（一般不需要）',rebuildTitle:'重建 UBI 存储',firstInstall:'仅在首次刷机或存储区损坏时使用。重建会清空系统区中的全部数据。',rebuild:'重建 UBI',boardData:'板级数据（Factory）',boardNote:'仅在出厂无线校准数据丢失时写入。',uploadWrite:'上传并写入',ubootLabel:'U-Boot 固件文件（bl31-uboot.fip）',ubootHelp:'文件不得超过 1 MiB，写入后将在下次重启时生效。',ubootNote:'仅升级启动引导程序，不会删除现有系统固件。',uploadUboot:'上传并更新 U-Boot',target:'选择要备份的区域',backupNote:'备份为只读导出，不会修改设备上的任何数据。',download:'下载备份',cancel:'取消传输',impactLabel:'注意事项',fwImpactTitle:'更新系统固件',fwImpactCopy:'写入新固件会替换现有系统。请在文件完整上传并显示完成后再操作设备。',fwRule1:'先选择 .itb 或 .bin 固件文件，再点击更新。',fwRule2:'文件未传完或校验未通过时，不会改动设备。',fwRule3:'写入过程中切勿断开电源或网线。',ubootImpactTitle:'更新 U-Boot 启动程序',ubootImpactCopy:'此操作会替换设备的 U-Boot 引导程序，更新完成后将在下次启动时生效。',ubootRule1:'仅使用本机型专用的 bl31-uboot.fip 文件。',ubootRule2:'镜像大小不得超过 1 MiB（fip 卷上限）。',ubootRule3:'写入期间切勿断电，完成后请重启设备。',backupImpactTitle:'只读数据导出',backupImpactCopy:'建议在更新前先备份重要分区（如 factory）。大分区会自动分段下载并合并保存。',backupRule1:'导出过程不会擦除或改写闪存。',backupRule2:'下载期间请保持页面开启和网线连接。',progressTitle:'操作进度',stUpload:'上传',stVerify:'校验',stWrite:'写入',stReadback:'回读校验',stPrepare:'准备',stDownload:'下载',writingWait:'设备正在写入，请稍候…',fwOkCountdown:'固件更新成功，{n} 秒后自动重启。',ubootOkCountdown:'U-Boot 更新成功，{n} 秒后自动重启。',cancelReboot:'取消自动重启',rebootCancelled:'已取消自动重启，您可稍后手动点击“重启”。',fwRebooting:'设备正在重启。新系统的管理地址是 http://192.168.1.1/ ，请把电脑网口改回自动获取 IP。',ubootRebooting:'设备正在重启，新的 U-Boot 已生效。',model:'机型',version:'版本',storageTitle:'存储布局',idle:'就绪',upload:'上传中',downloadPhase:'下载中',queued:'等待执行',working:'正在处理',done:'完成',error:'操作失败',erase:'擦除中',create:'创建卷',ready:'上传完成','backup-ready':'备份已就绪',verify:'校验中',write:'写入中',waiting:'等待设备响应',busy:'设备正在处理其他操作',choose:'请先选择文件',failed:'请求失败',cancelled:'传输已取消',whole:'整片 Flash',mtdHint:'导出该分区的物理主数据（不含 NAND OOB）。',volumeHint:'导出该 UBI 卷的数据。',taskChanged:'设备状态已变化，请刷新页面',network:'连接中断，请检查网线和设备状态',noChanges:'设备未执行任何擦除或写入操作。'},
+en:{brandSubtitle:'Recovery Console',endpoint:'Management',eyebrow:'RECOVERY MODE',railTitle:'Recovery & Update',railCopy:'Update system firmware by default. Switch below to upgrade U-Boot or back up data.',boundaryTitle:'Safety notice',boundaryCopy:'Nothing is erased or written before the file finishes uploading. Cancelled or failed uploads leave the device unchanged.',navFlash:'Update Firmware',navFlashHint:'Install OpenWrt / iStoreOS image',navUboot:'Update U-Boot',navUbootHint:'Upgrade the bootloader',navBackup:'Backup',navBackupHint:'Export partitions and factory data',pageFlashTitle:'Update System Firmware',pageFlashCopy:'Select the firmware file, then click Update. Keep power connected while writing.',pageUbootTitle:'Update U-Boot',pageUbootCopy:'Select a bl31-uboot.fip image for this model to upgrade the bootloader.',pageBackupTitle:'Backup Data',pageBackupCopy:'Select a partition or volume to save as a .bin file on your computer.',chooseFile:'Choose file',noFile:'No file selected',fwLabel:'System firmware file (sysupgrade.itb / .bin)',fwHelp:'Select the firmware file, then click the button to start updating.',fwNote:'Writing starts only after the full file is uploaded. Keep power stable.',uploadFlash:'Upload and Update',bootNote:'No update needed? Start the system or reboot directly.',bootSystem:'Boot System',reboot:'Reboot',repairSummary:'Device repair (normally not needed)',rebuildTitle:'Rebuild UBI storage',firstInstall:'Only for first-time setup or damaged storage. Rebuilding erases all data in UBI.',rebuild:'Rebuild UBI',boardData:'Board data (Factory)',boardNote:'Write only if factory calibration data is missing.',uploadWrite:'Upload and Write',ubootLabel:'U-Boot image file (bl31-uboot.fip)',ubootHelp:'Max 1 MiB. Takes effect on next boot.',ubootNote:'Updates only the bootloader and keeps existing system firmware.',uploadUboot:'Upload and Update U-Boot',target:'Area to back up',backupNote:'Read-only export; nothing on the device will be modified.',download:'Download Backup',cancel:'Cancel transfer',impactLabel:'Before you start',fwImpactTitle:'System firmware update',fwImpactCopy:'Writing a new image replaces the current system. Wait until the status shows Complete.',fwRule1:'Choose a .itb or .bin firmware file, then click Update.',fwRule2:'If upload fails or is rejected, nothing is changed.',fwRule3:'Do not disconnect power or Ethernet while writing.',ubootImpactTitle:'U-Boot bootloader update',ubootImpactCopy:'Replaces the device U-Boot bootloader. The new version takes effect after the next reboot.',ubootRule1:'Use only a bl31-uboot.fip built for this device.',ubootRule2:'Image size must not exceed 1 MiB (fip volume limit).',ubootRule3:'Do not power off while writing; reboot after completion.',backupImpactTitle:'Read-only export',backupImpactCopy:'Back up key partitions (such as factory) before making changes. Large areas download in segments.',backupRule1:'Exporting never erases or modifies flash.',backupRule2:'Keep this page open and connected until download finishes.',progressTitle:'Operation progress',stUpload:'Upload',stVerify:'Verify',stWrite:'Write',stReadback:'Read-back verify',stPrepare:'Prepare',stDownload:'Download',writingWait:'Device is writing, please wait…',fwOkCountdown:'Firmware updated. Rebooting automatically in {n} s.',ubootOkCountdown:'U-Boot updated. Rebooting automatically in {n} s.',cancelReboot:'Cancel auto reboot',rebootCancelled:'Auto reboot cancelled. Click Reboot whenever ready.',fwRebooting:'Device is rebooting. New system address: http://192.168.1.1/ — set your Ethernet adapter back to DHCP.',ubootRebooting:'Device is rebooting. The new U-Boot is now active.',model:'Model',version:'Version',storageTitle:'Storage layout',idle:'Ready',upload:'Uploading',downloadPhase:'Downloading',queued:'Queued',working:'Working',done:'Complete',error:'Operation failed',erase:'Erasing',create:'Creating volumes',ready:'Upload complete','backup-ready':'Backup ready',verify:'Verifying',write:'Writing',waiting:'Waiting for device',busy:'Device is busy',choose:'Select a file first',failed:'Request failed',cancelled:'Transfer cancelled',whole:'Entire Flash',mtdHint:'Exports physical main-area data of this partition (NAND OOB excluded).',volumeHint:'Exports data from this UBI volume.',taskChanged:'Device task changed; refresh the page',network:'Connection lost; check cable and device status',noChanges:'No erase or write operation was performed on the device.'}
+};
+let language;
+try{const saved=localStorage.getItem('wiro.language');language=saved==='zh'||saved==='en'?saved:((navigator.language||'').toLowerCase().startsWith('zh')?'zh':'en')}
+catch(e){language=(navigator.language||'').toLowerCase().startsWith('zh')?'zh':'en'}
+let localBusy=false, remoteBusy=true, activeXHR=null, targets=[], selectedTab='flash', rebooting=false;
+let activeOp='', sawWrite=false, stageMode='flash', statusKey='', rebootTimer=null, rebootSec=0, rebootKind='', rebootState='';
+const el=id=>document.getElementById(id), t=key=>words[language][key]||key, text=(id,value)=>{el(id).textContent=value};
+const STAGES={upload:['rowUpload','progressFill','pctUpload'],verify:['rowVerify','fillVerify','pctVerify'],write:['rowWrite','fillWrite','pctWrite'],readback:['rowReadback','fillReadback','pctReadback'],prepare:['rowPrepare','fillPrepare','pctPrepare'],download:['rowDownload','fillDownload','pctDownload']};
+function setStage(name,pct,done){
+ const s=STAGES[name];if(!s)return;
+ const v=Math.max(0,Math.min(100,Math.round(pct||0)));
+ el(s[1]).style.width=v+'%';text(s[2],v+'%');
+ el(s[0]).classList.toggle('complete',done===true||v>=100);
+}
+function showStageMode(mode){
+ stageMode=mode;
+ const bk=mode==='backup';
+ ['rowUpload','rowVerify','rowWrite','rowReadback'].forEach(id=>el(id).hidden=bk);
+ ['rowPrepare','rowDownload'].forEach(id=>el(id).hidden=!bk);
+}
+function resetStages(mode){
+ showStageMode(mode);
+ Object.keys(STAGES).forEach(k=>setStage(k,0,false));
+}
+function setProgress(pct){setStage(stageMode==='backup'?'download':'upload',pct)}
+function clearRebootBanner(){
+ if(rebootTimer){clearInterval(rebootTimer);rebootTimer=null}
+ rebootSec=0;rebootKind='';rebootState='';
+ el('rebootBanner').hidden=true;el('cancelReboot').hidden=false;text('rebootMsg','');
+}
+function renderRebootBanner(){
+ if(!rebootState)return;
+ const isU=rebootKind==='uboot';
+ if(rebootState==='countdown'){
+  text('rebootMsg',t(isU?'ubootOkCountdown':'fwOkCountdown').replace('{n}',String(rebootSec)));
+  el('cancelReboot').hidden=false;
+ }else if(rebootState==='cancelled'){
+  text('rebootMsg',t('rebootCancelled'));el('cancelReboot').hidden=true;
+ }else if(rebootState==='rebooting'){
+  text('rebootMsg',t(isU?'ubootRebooting':'fwRebooting'));el('cancelReboot').hidden=true;
+ }
+ el('rebootBanner').hidden=false;
+}
+function triggerAutoReboot(kind){
+ rebootState='rebooting';rebooting=true;renderRebootBanner();
+ el('state').dataset.tone='success';text('state',t('done'));
+ request('/api/task',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({operation:'reset'})}).catch(()=>{});
+}
+function startRebootCountdown(kind){
+ clearRebootBanner();
+ rebootKind=kind;rebootSec=5;rebootState='countdown';
+ renderRebootBanner();
+ rebootTimer=setInterval(()=>{
+  rebootSec--;
+  if(rebootSec<=0){clearInterval(rebootTimer);rebootTimer=null;triggerAutoReboot(kind)}
+  else renderRebootBanner();
+ },1000);
+}
+function applyLanguage(){
+ document.documentElement.lang=language==='zh'?'zh-CN':'en';
+ document.title='WIRO U-Boot · XG2010G';
+ document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+ el('langZh').setAttribute('aria-pressed',language==='zh');
+ el('langEn').setAttribute('aria-pressed',language==='en');
+ if(statusKey)text('statusText',t(statusKey));
+ renderRebootBanner();
+ pageTitle();catalog();
+}
+function pageTitle(){
+ if(selectedTab==='flash'){text('pageTitle',t('pageFlashTitle'));text('pageCopy',t('pageFlashCopy'))}
+ else if(selectedTab==='uboot'){text('pageTitle',t('pageUbootTitle'));text('pageCopy',t('pageUbootCopy'))}
+ else{text('pageTitle',t('pageBackupTitle'));text('pageCopy',t('pageBackupCopy'))}
+}
+function bytes(n){return n>=1048576?(n/1048576).toFixed(1)+' MiB':n>=1024?(n/1024).toFixed(1)+' KiB':n+' B'}
+function controls(){
+ document.querySelectorAll('button,input,select').forEach(e=>{if(e.id!=='langZh'&&e.id!=='langEn'&&e.id!=='cancelReboot')e.disabled=localBusy||remoteBusy});
+ el('cancel').disabled=false;el('cancel').hidden=!activeXHR;
+ el('cancelReboot').disabled=false;
+}
+function tab(name){
+ selectedTab=name;
+ ['flash','uboot','backup'].forEach(n=>{el('tab-'+n).hidden=n!==name;const b=document.querySelector('[data-tab="'+n+'"]');b.classList.toggle('active',n===name);if(n===name)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+ if(!localBusy&&!remoteBusy)showStageMode(name==='backup'?'backup':'flash');
+ pageTitle();
+}
+function hint(){const v=targets[Number(el('backupTarget').value)];text('backupHint',v?t(v.kind==='mtd'?'mtdHint':'volumeHint'):'')}
+function catalog(){
+ const sel=el('backupTarget'), previous=sel.value;sel.replaceChildren();
+ targets.forEach((v,i)=>{
+  const option=document.createElement('option');option.value=String(i);
+  option.textContent=(v.whole?t('whole'):v.name)+' · '+v.kind.toUpperCase()+' · '+bytes(v.size);
+  sel.appendChild(option);
+ });
+ if([...sel.options].some(o=>o.value===previous))sel.value=previous;
+ hint();
+}
+function boardData(items){
+ const list=el('boardDataList');list.replaceChildren();
+ for(const item of items){
+  const block=document.createElement('div');block.className='board-item';
+  const label=document.createElement('label');label.textContent=item.target+' · '+item.kind.toUpperCase()+' · '+bytes(item.size);
+  const row=document.createElement('div');row.className='repair-row';
+  const input=document.createElement('input');input.type='file';input.accept='.bin';
+  const button=document.createElement('button');button.className='primary';button.dataset.t='uploadWrite';button.textContent=t('uploadWrite');
+  button.onclick=()=>run('board',async()=>{
+   await task({operation:'flash-board-data',target:item.target,upload_id:await uploadFile(input)});
+  });
+  const note=document.createElement('p');note.className='action-note';note.dataset.t='boardNote';note.textContent=t('boardNote');row.append(note,button);block.append(label,input,row);list.append(block);pick(input);
+ }
+}
+function pick(i){i.classList.add('pick-input');const p=document.createElement('div');p.className='file-picker';p.innerHTML='<button type=button class=choose-button data-t=chooseFile>'+t('chooseFile')+'</button><span class=file-name data-t=noFile>'+t('noFile')+'</span>';const n=p.lastChild;p.firstChild.onclick=()=>i.click();i.onchange=()=>{const f=i.files[0];if(f)delete n.dataset.t;else n.dataset.t='noFile';n.textContent=f?f.name+' · '+bytes(f.size):t('noFile');n.classList.toggle('sel',!!f)};i.after(p)}
+async function request(url,options){
+ const r=await fetch(url,{cache:'no-store',...options});
+ const value=await r.json();
+ if(!r.ok)throw new Error(r.status===409?t('busy'):value.error||t('failed'));
+ return value;
+}
+async function refresh(){
+ const [d,s]=await Promise.all([request('/api/device'),request('/api/storage')]);targets=s.targets||[];
+ text('model',d.model);text('detectedModel',d.model);text('memory',bytes(d.ram_bytes)+' / '+bytes(d.flash_bytes));text('version',d.version);
+ text('railVersion',d.version);
+ const mtdTargets=targets.filter(v=>v.kind==='mtd').length,volumes=targets.filter(v=>v.kind==='ubi').length;
+ text('storageSummary',mtdTargets+' MTD · '+volumes+' UBI vol · '+bytes(d.flash_bytes));
+ const hasRebuild=!!d.rebuild, bd=d.board_data||[], hasBoard=bd.length>0;
+ el('ubiManagement').hidden=!hasRebuild;
+ el('boardDataSection').hidden=!hasBoard;
+ el('repairSection').hidden=!(hasRebuild||hasBoard);
+ boardData(bd);
+ const hasUbi=!!d.ubi;
+ document.querySelector('[data-tab="flash"]').hidden=!hasUbi;
+ document.querySelector('[data-tab="uboot"]').hidden=!hasUbi;
+ if(!hasUbi&&selectedTab!=='backup')tab('backup');
+ catalog();
+}
+function updateTaskStages(s){
+ const pd=Number(s.progress_done||0), pt=Number(s.progress_total||0);
+ const pct=pt>0?Math.min(100,100*pd/pt):0;
+ const ph=s.phase||'';
+ if(stageMode==='backup'){
+  if(ph==='working'||ph==='queued')setStage('prepare',35,false);
+  else if(ph==='backup-ready'||ph==='download'||ph==='done')setStage('prepare',100,true);
+  if(ph==='download'&&pt>0)setStage('download',pct,false);
+  if(ph==='done')setStage('download',100,true);
+  return;
+ }
+ if(ph==='verify'&&!sawWrite){
+  setStage('upload',100,true);
+  setStage('verify',pt>0?pct:20,false);
+ }else if(ph==='write'||ph==='erase'||ph==='create'){
+  sawWrite=true;
+  setStage('upload',100,true);setStage('verify',100,true);
+  setStage('write',pct,false);
+ }else if(ph==='verify'&&sawWrite){
+  setStage('upload',100,true);setStage('verify',100,true);setStage('write',100,true);
+  setStage('readback',pct,false);
+ }else if(ph==='done'&&!s.code){
+  if(activeOp==='flash'||activeOp==='uboot'||activeOp==='board'){
+   ['upload','verify','write','readback'].forEach(k=>setStage(k,100,true));
+  }
+ }
+ if(pt>0&&(ph==='verify'||ph==='write'||ph==='erase'||(ph==='done'&&!s.code))){
+  text('transfer',bytes(ph==='done'?pt:pd)+' / '+bytes(pt)+' · '+(ph==='done'?100:Math.floor(pct))+'%');
+ }
+}
+function status(s){
+ remoteBusy=s.busy;
+ const tone=s.busy?'working':s.state==='done'?(s.code?'error':'success'):s.state==='error'?'error':'idle';
+ el('state').dataset.tone=tone;
+ text('state',t(s.phase==='download'?'downloadPhase':s.phase));
+ text('output',s.output||'');
+ if(localBusy)updateTaskStages(s);
+ controls();
+}
+async function waitTask(id){
+ let misses=0;
+ for(;;){
+  await new Promise(resolve=>setTimeout(resolve,700));
+  let s;
+  try{s=await request('/api/task');misses=0;statusKey='';text('statusText','')}
+  catch(e){
+   misses++;
+   if(rebooting&&misses>=3)return {};
+   statusKey='writingWait';text('statusText',t('writingWait'));
+   el('state').dataset.tone='working';text('state',t('waiting'));
+   continue;
+  }
+  if(s.id!==id)throw new Error(t('taskChanged'));
+  status(s);
+  if(s.state==='done'){if(s.code)throw new Error(s.output||t('failed'));return s}
+ }
+}
+async function task(payload){
+ const s=await request('/api/task',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+ return waitTask(s.id);
+}
+function transfer(url,body,responseType,progressBase=0,progressTotal=0){
+ return new Promise((resolve,reject)=>{
+  const xhr=new XMLHttpRequest();activeXHR=xhr;controls();
+  const started=performance.now();
+  xhr.open(body?'POST':'GET',url);xhr.responseType=responseType;
+  const onprogress=e=>{
+   const loaded=progressBase+e.loaded;const total=progressTotal||(e.lengthComputable?e.total:0);const seconds=Math.max(.01,(performance.now()-started)/1000);
+   setProgress(total?100*loaded/total:0);
+   text('transfer',bytes(loaded)+(total?' / '+bytes(total)+' · '+Math.floor(100*loaded/total)+'%':'')+' · '+bytes(e.loaded/seconds)+'/s');
+  };
+  (body?xhr.upload:xhr).onprogress=onprogress;
+  xhr.onload=()=>{activeXHR=null;controls();if(xhr.status!==200){reject(new Error(xhr.status===409?t('busy'):t('failed')));return}if(body)setStage('upload',100,true);resolve(xhr.response)};
+  xhr.onerror=()=>{activeXHR=null;controls();reject(new Error(t('network')))};
+  xhr.onabort=()=>{activeXHR=null;controls();reject(new Error(t('cancelled')))};
+  xhr.send(body||null);
+ });
+}
+async function uploadFile(input,url='/api/upload'){
+ const file=input.files[0];if(!file)throw new Error(t('choose'));
+ text('state',t('upload'));
+ const s=await transfer(url,file,'json');
+ return s.upload_id;
+}
+async function upload(id){return uploadFile(el(id))}
+async function run(op,fn){
+ if(localBusy||remoteBusy)return;
+ clearRebootBanner();
+ localBusy=true;rebooting=false;activeOp=op;sawWrite=false;statusKey='';
+ text('output','');text('transfer','');text('statusText','');
+ resetStages(op==='backup'?'backup':'flash');
+ el('state').dataset.tone='working';controls();
+ let ok=false;
+ try{
+  await fn();ok=true;
+  if(!rebooting){
+   el('state').dataset.tone='success';text('state',t('done'));
+   if(op==='backup'){setStage('prepare',100,true);setStage('download',100,true)}
+   else if(op==='flash'||op==='uboot'||op==='board'){['upload','verify','write','readback'].forEach(k=>setStage(k,100,true))}
+   await refresh();
+  }
+ }catch(e){
+  rebooting=false;statusKey='';text('statusText','');
+  el('state').dataset.tone='error';text('state',t('error'));
+  text('output',e.message+(sawWrite?'':'\n\n'+t('noChanges')));
+ }finally{
+  localBusy=false;
+  try{remoteBusy=(await request('/api/task')).busy}catch(e){remoteBusy=true}
+  controls();
+  if(ok&&!rebooting&&(op==='flash'||op==='uboot'))startRebootCountdown(op);
+ }
+}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+el('langZh').onclick=()=>{language='zh';try{localStorage.setItem('wiro.language','zh')}catch(e){}applyLanguage()};
+el('langEn').onclick=()=>{language='en';try{localStorage.setItem('wiro.language','en')}catch(e){}applyLanguage()};
+el('cancel').onclick=()=>activeXHR?.abort();
+el('cancelReboot').onclick=()=>{if(rebootTimer){clearInterval(rebootTimer);rebootTimer=null}rebootState='cancelled';renderRebootBanner()};
+el('backupTarget').onchange=hint;
+el('ubootButton').onclick=()=>run('uboot',async()=>{
+ await task({operation:'flash-uboot',upload_id:await upload('uboot')});
+});
+el('flashButton').onclick=()=>run('flash',async()=>task({operation:'flash',upload_id:await upload('firmware')}));
+el('rebuildButton').onclick=()=>run('rebuild',async()=>{
+ await task({operation:'ubi-rebuild'});
+});
+el('backupButton').onclick=()=>run('backup',async()=>{
+ const v=targets[Number(el('backupTarget').value)];if(!v)throw new Error(t('failed'));
+ setStage('prepare',35,false);
+ const s=await task({operation:'backup',kind:v.kind,target:v.name});
+ setStage('prepare',100,true);
+ el('state').dataset.tone='working';text('state',t('downloadPhase'));
+ const parts=[];const total=s.download_size;const segment=4*1024*1024;
+ for(let offset=0;offset<total;offset+=segment){
+  const length=Math.min(segment,total-offset);
+  parts.push(await transfer('/api/download/'+s.download_id+'/'+offset+'/'+length,null,'blob',offset,total));
+ }
+ setStage('download',100,true);
+ const blob=new Blob(parts,{type:'application/octet-stream'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=v.name+(v.kind==='mtd'?'-main':'')+'.bin';
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+});
+document.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>run('action',async()=>{rebooting=true;await task({operation:b.dataset.action})}));
+async function monitor(){
+ if(rebooting)return;
+ if(!localBusy){try{status(await request('/api/task'))}catch(e){remoteBusy=true;text('state',t('waiting'));controls()}}
+ setTimeout(monitor,1500);
+}
+document.querySelectorAll('input[type=file]').forEach(pick);applyLanguage();controls();refresh().then(()=>monitor()).catch(e=>{text('output',e.message);monitor()});
+</script></body></html>
