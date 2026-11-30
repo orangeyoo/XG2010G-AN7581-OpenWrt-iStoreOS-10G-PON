@@ -28,7 +28,7 @@
       "name": "airoha-kernel",
       "path": "sources/airoha-kernel",
       "upstream": "https://github.com/orangeyoo/airoha_kernel.git",
-      "commit": "3853d222f30aa7d8c4b8ba73ccc956d6faad6e70",
+      "commit": "76526062b9a881dbb00c08c0c23e9c6597fac01b",
       "shallow": true,
       "role": "reference-only",
       "build_input": false,
@@ -38,14 +38,14 @@
       "name": "feeds/packages",
       "path": "sources/feeds/packages",
       "upstream": "https://github.com/orangeyoo/packages.git",
-      "commit": "b2142fa845b2b88ab93760665f9fd37ffa7af56e",
+      "commit": "3af644347e4bc4b96ad380fd07cfd5399d416d3b",
       "shallow": true
     },
     {
       "name": "feeds/luci",
       "path": "sources/feeds/luci",
       "upstream": "https://github.com/orangeyoo/luci.git",
-      "commit": "f7f0d5de635e3c982e2f14e0b57c91edd5133807",
+      "commit": "6acb8f834685a6680c8848af152e430f0e7309af",
       "shallow": true
     },
     {
