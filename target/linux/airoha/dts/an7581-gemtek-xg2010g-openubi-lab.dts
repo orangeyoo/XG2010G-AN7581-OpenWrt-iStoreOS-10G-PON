@@ -1,0 +1,48 @@
+// SPDX-License-Identifier: GPL-2.0-only OR MIT
+// Open U-Boot UBI layout only. NOT a stock-layout image or a migration tool.
+#include "an7581-gemtek-xg2010g-ubi.dts"
+
+/ {
+	model = "Gemtek XG2010G (open UBI read-only lab)";
+	compatible = "gemtek,xg2010g-openubi-lab", "gemtek,xg2010g-ubi",
+		     "airoha,an7581", "airoha,en7581";
+
+	chosen {
+		bootargs = "console=ttyS0,115200n8 earlycon root=/dev/fit0 rootfstype=squashfs ro rootwait";
+		rootdisk = <&xg2010g_ubi_fit>;
+	};
+};
+
+&spi_nand {
+	/delete-node/ partitions;
+	partitions {
+		compatible = "fixed-partitions";
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		partition@0 {
+			label = "bl2";
+			reg = <0x00000000 0x00020000>;
+			read-only;
+		};
+
+		// BL2/U-Boot evidence: scan 0x20000..0x20000000 (512 MiB).
+		// Read-only MTD forces UBI read-only attach; no layout conversion.
+		partition@20000 {
+			label = "ubi";
+			reg = <0x00020000 0x1ffe0000>;
+			compatible = "linux,ubi";
+			read-only;
+
+			volumes {
+				xg2010g_ubi_fit: ubi-volume-fit {
+					volname = "fit";
+				};
+				ubi-volume-fip { volname = "fip"; };
+				ubi-volume-factory { volname = "factory"; };
+				ubi-volume-ubootenv { volname = "ubootenv"; };
+				ubi-volume-ubootenv2 { volname = "ubootenv2"; };
+			};
+		};
+	};
+};

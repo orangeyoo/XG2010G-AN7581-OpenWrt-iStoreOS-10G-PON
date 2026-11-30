@@ -1,0 +1,21 @@
+
+--- a/drivers/net/wireless/marvell/mwl8k.c
++++ b/drivers/net/wireless/marvell/mwl8k.c
+@@ -6365,6 +6365,8 @@
+ 
+ 	priv->running_bsses = 0;
+ 
++	wait_for_completion(&priv->firmware_loading_complete);
++
+ 	return rc;
+ 
+ err_stop_firmware:
+@@ -6397,8 +6399,6 @@
+ 	if (hw == NULL)
+ 		return;
+ 	priv = hw->priv;
+-
+-	wait_for_completion(&priv->firmware_loading_complete);
+ 
+ 	if (priv->fw_state == FW_STATE_ERROR) {
+ 		mwl8k_hw_reset(priv);

@@ -1,0 +1,21 @@
+Vendored verbatim from pbs05 (XG2010G local changes are listed below).
+openwrt-pon-drivers   47ad31349807099cf84c8ca9fb1a3f10120ef9ee
+openwrt-pon-userspace a903fcc80f4b89f9b9e59a02d3ba1fc5550819a5
+ponwrt (kernel 608/922/925 ported as 9999-420..422) f6977f2947eb355b106470354feae3d14868fbdd
+
+Local changes:
+- airoha-ponctl, airoha-pon-daemons: build offline with --offline; pond uses
+  src/vendor (crates from its Cargo.lock, sha256-verified).
+- airoha-pon-frontends: kmod-airoha-en7572/-paged-bosa also depend on
+  kmod-i2c-core (I2C is modular in this kernel, built in on PonWrt).
+- airoha-xpon: G.984 GPON line support (airoha-xpon-gpon{,-ploam}.{c,h}:
+  GPON MAC, GEPON digital PHY, PLOAM FSM, T-CONT/GEM/OMCC), ported from the
+  Sirherobrine23 airoha_kernel GPON driver; the mode table enables gpon.
+- luci-app-pon, airoha-pon-daemons README: offer the gpon line mode.
+- airoha-xpon: omci0/oam0 carry an rtnl link kind (airoha-omci/airoha-oam)
+  so iStore's port page does not list them as physical ports.
+- luci-app-pon: PON > Internet access page (PPPoE/DHCP on pon0 or pon0.<vid>).
+- airoha-ponctl pon.init: reopen the PON netdev on reload when the SN, line
+  mode or Registration-ID is still pending, so a change applies immediately.
+- luci-app-pon Internet access: "off" mode for a bridged downstream router;
+  wan dials over the bridge when a copper port bridges the same VLAN.

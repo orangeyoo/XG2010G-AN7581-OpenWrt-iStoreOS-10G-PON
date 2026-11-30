@@ -1,0 +1,14 @@
+diff --git a/lib/lmb.c b/lib/lmb.c
+index 275d105c..99837e32 100644
+--- a/lib/lmb.c
++++ b/lib/lmb.c
+@@ -610,6 +610,9 @@ static __maybe_unused void lmb_reserve_common_spl(void)
+ 
+ static void lmb_add_memory(void)
+ {
++	/* xg2010g-fix: expose boot SRAM (head bundle) to LMB for KERNEL_NOLOAD bootm */
++	lmb_add(0x1e800000, 0x100000);
++
+ 	int i;
+ 	phys_addr_t bank_end;
+ 	phys_size_t size;

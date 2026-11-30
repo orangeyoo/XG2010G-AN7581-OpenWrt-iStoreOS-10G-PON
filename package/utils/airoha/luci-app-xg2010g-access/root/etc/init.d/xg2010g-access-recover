@@ -1,0 +1,10 @@
+#!/bin/sh /etc/rc.common
+# audit-20261113-4e3279d2: recover interrupted saves before netifd START=20.
+START=19
+boot() {
+ /usr/bin/ucode /usr/share/xg2010g-access/recover.uc || {
+  logger -t xg2010g-access 'Pending transaction recovery failed; root-only backup needs manual inspection'
+  return 1
+ }
+}
+start() { boot; }

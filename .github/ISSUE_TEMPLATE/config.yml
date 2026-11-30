@@ -1,0 +1,9 @@
+---
+blank_issues_enabled: false
+contact_links:
+  - name: 刷机与救砖图文教程 / Flashing and rescue guide (PDF)
+    url: https://github.com/orangeyoo/XG2010G-AN7581-OpenWrt-iStoreOS-10G-PON/blob/source-1.0/docs/XG2010G-Flashing-Guide-ZH.pdf
+    about: 原厂机一键刷机、Web 恢复控制台、还原原厂的完整步骤 / One-click flashing from stock, web recovery console and stock restore
+  - name: 常见问题 / FAQ
+    url: https://github.com/orangeyoo/XG2010G-AN7581-OpenWrt-iStoreOS-10G-PON#常见问题
+    about: 登录、升级、PON 设置、网口改 WAN 等常见问题 / Login, upgrades, PON setup, using a port as WAN

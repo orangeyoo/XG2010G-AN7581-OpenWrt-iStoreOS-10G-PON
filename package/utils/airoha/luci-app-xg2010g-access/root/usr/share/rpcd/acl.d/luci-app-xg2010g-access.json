@@ -1,0 +1,32 @@
+{
+  "luci-app-xg2010g-access-status": {
+    "description": "Read redacted access capabilities and operation status",
+    "read": {
+      "ubus": {
+        "xg2010g.access": [
+          "status"
+        ]
+      }
+    }
+  },
+  "luci-app-xg2010g-access": {
+    "description": "Checked fixed-schema Internet/IPTV configuration transactions",
+    "read": {
+      "ubus": {
+        "xg2010g.access": [
+          "status",
+          "settings",
+          "validate"
+        ]
+      }
+    },
+    "write": {
+      "ubus": {
+        "xg2010g.access": [
+          "save",
+          "rollback"
+        ]
+      }
+    }
+  }
+}

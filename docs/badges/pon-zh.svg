@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="233" height="20" role="img" aria-label="PON: XG-PON · GPON · 10G-EPON">
+  <title>PON: XG-PON · GPON · 10G-EPON</title>
+  <g shape-rendering="crispEdges">
+    <rect width="37" height="20" fill="#555"/>
+    <rect x="37" width="196" height="20" fill="#8A2BE2"/>
+  </g>
+  <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" text-rendering="geometricPrecision" font-size="110">
+    <text transform="scale(.1)" x="185.0" y="150" textLength="270">PON</text>
+    <text transform="scale(.1)" x="1350.0" y="150" textLength="1860">XG-PON · GPON · 10G-EPON</text>
+  </g>
+</svg>

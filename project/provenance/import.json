@@ -1,0 +1,128 @@
+{
+  "base_tree": "XR1710G 2.8 iStoreOS integration tree",
+  "base_commit": "4e3279d2a252c4ce5bf3a5899b16d29e37fc053b",
+  "date": "2026-11-13",
+  "sources": [
+    {
+      "name": "airoha-kernel",
+      "path": "sources/airoha-kernel",
+      "upstream": "https://github.com/orangeyoo/airoha_kernel.git",
+      "commit": "87f42b611282a5410259aa79dc2d1a3c32222d42",
+      "shallow": true
+    },
+    {
+      "name": "feeds/packages",
+      "path": "sources/feeds/packages",
+      "upstream": "https://github.com/orangeyoo/packages.git",
+      "commit": "f7d67ef8778e39ebad8570813b28b89dc86e70bb",
+      "shallow": true
+    },
+    {
+      "name": "feeds/luci",
+      "path": "sources/feeds/luci",
+      "upstream": "https://github.com/orangeyoo/luci.git",
+      "commit": "f7f0d5de635e3c982e2f14e0b57c91edd5133807",
+      "shallow": true
+    },
+    {
+      "name": "feeds/routing",
+      "path": "sources/feeds/routing",
+      "upstream": "https://git.openwrt.org/feed/routing.git",
+      "commit": "4b9891b9136259f93294a424507ed24c5e8c1cbd",
+      "shallow": true
+    },
+    {
+      "name": "feeds/telephony",
+      "path": "sources/feeds/telephony",
+      "upstream": "https://git.openwrt.org/feed/telephony.git",
+      "commit": "5d68d53c160a325ea9d03fce393e051573bcc736",
+      "shallow": true
+    },
+    {
+      "name": "feeds/video",
+      "path": "sources/feeds/video",
+      "upstream": "https://github.com/openwrt/video.git",
+      "commit": "6917907d4d6c670cf85be525d23216595655061d",
+      "shallow": true
+    },
+    {
+      "name": "feeds/istore",
+      "path": "sources/feeds/istore",
+      "upstream": "https://github.com/linkease/istore.git",
+      "commit": "a97ace34f2da358a015b094d326bba2697697f2e",
+      "shallow": true
+    },
+    {
+      "name": "feeds/argon",
+      "path": "sources/feeds/argon",
+      "upstream": "https://github.com/jerrykuku/luci-theme-argon.git",
+      "commit": "539e3e1db56b2348c3655615540e45638b797c73",
+      "shallow": true
+    },
+    {
+      "name": "feeds/argonconfig",
+      "path": "sources/feeds/argonconfig",
+      "upstream": "https://github.com/jerrykuku/luci-app-argon-config.git",
+      "commit": "445af53fbee6e00fa6efc0ae33f8b2854df65500",
+      "shallow": true
+    },
+    {
+      "name": "feeds/openclash",
+      "path": "sources/feeds/openclash",
+      "upstream": "https://github.com/vernesong/OpenClash.git",
+      "commit": "e553e82e01c697aefbe1555261a503f425e00ccd",
+      "shallow": true
+    },
+    {
+      "name": "feeds/passwall2",
+      "path": "sources/feeds/passwall2",
+      "upstream": "https://github.com/Openwrt-Passwall/openwrt-passwall2.git",
+      "commit": "e3788855d3cb3ddc3f4027ea2480d7c19019f033",
+      "shallow": true
+    },
+    {
+      "name": "feeds/passwall_packages",
+      "path": "sources/feeds/passwall_packages",
+      "upstream": "https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git",
+      "commit": "3ce5cebb8033b0ac8e4d314066b9e2bfc1e1b258",
+      "shallow": true
+    },
+    {
+      "name": "feeds/nikki",
+      "path": "sources/feeds/nikki",
+      "upstream": "https://github.com/nikkinikki-org/OpenWrt-nikki.git",
+      "commit": "78e1a751d55ed0762811f054ee699049473da7b8",
+      "shallow": true
+    },
+    {
+      "name": "feeds/kenzok8",
+      "path": "sources/feeds/kenzok8",
+      "upstream": "https://github.com/kenzok8/openwrt-packages.git",
+      "commit": "22516b1211551cfa60dab4b6861010ba5a7ba802",
+      "shallow": true
+    },
+    {
+      "name": "feeds/diskman",
+      "path": "sources/feeds/diskman",
+      "upstream": "https://github.com/lisaac/luci-app-diskman.git",
+      "commit": "c20df1d4f40d86e32fd919f33122b2a48f8a99b4",
+      "shallow": true
+    },
+    {
+      "name": "feeds/poweroffdevice",
+      "path": "sources/feeds/poweroffdevice",
+      "upstream": "https://github.com/sirpdboy/luci-app-poweroffdevice.git",
+      "commit": "8f53359c3234c7c398b846b5425f9b0b017c03ec",
+      "shallow": true
+    },
+    {
+      "name": "feeds/passwall_luci",
+      "path": "sources/feeds/passwall_luci",
+      "upstream": "https://github.com/orangeyoo/openwrt-passwall.git",
+      "commit": "9af9f91f7004bb1556ab50c037e4cfcbc31e3972",
+      "shallow": true
+    }
+  ],
+  "legacy_dirty_patch": "quarantine/legacy-kernel-unapplied.patch",
+  "legacy_dirty_patch_applied": false
+}

@@ -1,0 +1,25 @@
+#!/bin/sh /etc/rc.common
+# SPDX-License-Identifier: GPL-2.0-only
+# Keep the derived network plan (ports, bridges, multi-WAN, multi-dial,
+# aggregation) in step with the intent written by LuCI and the IPTV app.
+
+START=19
+USE_PROCD=1
+
+boot() {
+	# Runs before netifd, so the first network start already uses the plan.
+	/usr/libexec/wiro-netplan boot >/dev/null 2>&1
+	start "$@"
+}
+
+start_service() {
+	:
+}
+
+reload_service() {
+	/usr/libexec/wiro-netplan >/dev/null 2>&1
+}
+
+service_triggers() {
+	procd_add_reload_trigger network wiro_net iptv
+}

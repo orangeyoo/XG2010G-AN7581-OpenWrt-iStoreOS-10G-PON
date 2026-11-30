@@ -1,0 +1,55 @@
+diff --git a/arch/arm/mach-airoha/Kconfig b/arch/arm/mach-airoha/Kconfig
+index 97fcd2f..44d5eb9 100644
+--- a/arch/arm/mach-airoha/Kconfig
++++ b/arch/arm/mach-airoha/Kconfig
+@@ -71,6 +71,18 @@ config AIROHA_UBI_ENV
+ 	  Store the primary and redundant U-Boot environments in the common Airoha
+ 	  UBI partition and expose the commands used by board recovery scripts.
+ 
++config XG2010G_RECOVERY
++	bool "XG2010G recovery-only build"
++	default n
++	help
++	  Recovery-only input for the authorized XG2010G Rescue flow. Replaces
++	  the UBI lifecycle environment with a direct HTTP recovery boot that
++	  never attaches UBI, and compiles out every UBI attach, UBI volume
++	  write/rebuild, flash-all, generic write and command execution path
++	  in the HTTP service. Read-only MTD backup and the (disabled)
++	  dedicated physical interface remain. Never enable this in a normal
++	  build.
++
+ config SYS_SOC
+ 	default "en7523" if TARGET_EN7523
+ 	default "an7581" if TARGET_AN7581
+diff --git a/include/env/airoha/an758x-ubi.env b/include/env/airoha/an758x-ubi.env
+index 79d2e5b..05f53f3 100644
+--- a/include/env/airoha/an758x-ubi.env
++++ b/include/env/airoha/an758x-ubi.env
+@@ -4,6 +4,22 @@
+  * Boot-chain and system commands use the fixed volume names shared by the
+  * recovery service and Linux images. Board-data geometry lives in the DTB.
+  */
++
++/*
++ * XG2010G recovery builds (CONFIG_XG2010G_RECOVERY) compile the whole UBI lifecycle
++ * out: no ubi part attach, no volume writes, no bootloader flashing,
++ * no boot menu. Boot goes straight to the HTTP recovery service and
++ * never attaches UBI.
++ */
++#ifdef CONFIG_XG2010G_RECOVERY
++bootdelay=-2
++#ifdef CONFIG_CMD_HTTPD
++bootcmd=run boot_recovery
++#else
++bootcmd=
++#endif
++preboot=led $bootled_status on
++#else
+ #ifdef CONFIG_CMD_HTTPD
+ bootcmd=run boot_ubi
+ boot_ubi=run boot_production ; echo System boot failed, starting Web recovery ; run boot_recovery
+@@ -40,3 +56,4 @@ ubi_verify_production=ubi read $verifyaddr fit $filesize && cmp.b $loadaddr $ver
+ ubi_write_fip=run ubi_mount && run ubi_remove_rootfs && if ubi check fip; then ubi remove fip; else true; fi && ubi create fip 0x100000 static && ubi write $loadaddr fip $filesize && run ubi_verify_fip
+ ubi_write_production=run ubi_mount && run ubi_remove_rootfs && if ubi check fit; then ubi remove fit; else true; fi && ubi create fit $filesize dynamic && ubi write $loadaddr fit $filesize && run ubi_verify_production
+ verifyaddr=0x94000000
++#endif /* !CONFIG_XG2010G_RECOVERY */

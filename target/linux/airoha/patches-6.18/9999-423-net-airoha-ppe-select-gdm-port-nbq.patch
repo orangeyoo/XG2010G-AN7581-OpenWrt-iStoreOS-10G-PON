@@ -1,0 +1,25 @@
+From: Orangeyoo@50848 <orangeyoo@50848>
+Subject: [PATCH] net: airoha: ppe: select the GDM port by NBQ
+
+EN7581 GDM3 and GDM4 carry several serdes ports, told apart by the NBQ
+(GDM3 nbq 4/5, GDM4 nbq 0/1). The QDMA TX path passes dev->nbq as nboq,
+but bound FOE entries only set NBQ for DSA and PON egress, so hardware
+forwarding to e.g. lan2 (GDM3 nbq 5) left the box on the wrong serdes and
+offloaded flows stalled. Set NBQ from the egress device.
+---
+diff --git a/drivers/net/ethernet/airoha/airoha_ppe.c b/drivers/net/ethernet/airoha/airoha_ppe.c
+index 282a9cb91..1baf4bfe7 100644
+--- a/drivers/net/ethernet/airoha/airoha_ppe.c
++++ b/drivers/net/ethernet/airoha/airoha_ppe.c
+@@ -567,6 +567,11 @@ static int airoha_ppe_foe_entry_prepare(struct airoha_eth *eth,
+ 			else if (pon_tag & AIROHA_PON_QDMA_VALID)
+ 				/* PON NBOQ and QDMA CHAN both carry T-CONT or LLID. */
+ 				val |= FIELD_PREP(AIROHA_FOE_IB2_NBQ, channel);
++			else
++				/* GDM3/GDM4 serve several serdes ports; NBQ picks
++				 * the port, as the QDMA TX path does with nboq.
++				 */
++				val |= FIELD_PREP(AIROHA_FOE_IB2_NBQ, dev->nbq);
+ 
+ 			smac_id = port->id;
+ 		}

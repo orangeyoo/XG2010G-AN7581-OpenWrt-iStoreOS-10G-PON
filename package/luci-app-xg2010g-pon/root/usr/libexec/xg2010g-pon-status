@@ -1,0 +1,2 @@
+#!/bin/sh
+printf '%s' '{"success":false,"blocked":true,"error":"Legacy ABI retired. Use xpon.agent; XG2010G optics/calibration remain unverified."}'

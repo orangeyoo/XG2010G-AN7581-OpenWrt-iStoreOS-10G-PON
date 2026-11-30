@@ -1,0 +1,10 @@
+#!/bin/sh
+# iStore's "port configuration" page rewrites br-lan and WAN devices behind
+# wiro-netplan. Drop its menu entry; the same menu item now opens
+# Network > Ports and broadband (luci-app-wiro-net menu alias).
+qs=/usr/lib/lua/luci/controller/quickstart.lua
+if [ -f "$qs" ] && grep -q '"interfaceconfig"' "$qs"; then
+	sed -i '/"admin", *"network", *"interfaceconfig"/d' "$qs"
+	rm -rf /tmp/luci-indexcache* /tmp/luci-modulecache
+fi
+exit 0

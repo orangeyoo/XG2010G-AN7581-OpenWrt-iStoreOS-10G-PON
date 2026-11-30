@@ -1,0 +1,15 @@
+{
+  "admin/network/xg2010g-access": {
+    "title": "家庭互联网 / IPTV",
+    "order": 35,
+    "action": {
+      "type": "view",
+      "path": "xg2010g-access"
+    },
+    "depends": {
+      "acl": [
+        "luci-app-xg2010g-access"
+      ]
+    }
+  }
+}

@@ -1,0 +1,21 @@
+#!/bin/sh
+# Apply the unconfigured-service fallback after package defaults.
+[ "$(cat /tmp/sysinfo/board_name 2>/dev/null)" = 'wiro,xg2010g' ] || exit 0
+
+if [ -x /etc/init.d/adguardhome ]; then
+	# The legacy setting takes precedence in the packaged init script.
+	agh_config="$(uci -q get adguardhome.config.config)"
+	[ -n "$agh_config" ] || agh_config="$(uci -q get adguardhome.config.config_file)"
+	if [ ! -s "${agh_config:-/etc/adguardhome/adguardhome.yaml}" ]; then
+		/etc/init.d/adguardhome stop >/dev/null 2>&1 || true
+		/etc/init.d/adguardhome disable || exit 1
+	fi
+fi
+
+# The shipped OpenClash config starts disabled. Keep the cron file present
+# for later setup, without changing a preserved config or schedule.
+if [ -x /etc/init.d/openclash ] && [ ! -e /etc/crontabs/root ]; then
+	mkdir -p /etc/crontabs || exit 1
+	(umask 077; touch /etc/crontabs/root) || exit 1
+fi
+exit 0

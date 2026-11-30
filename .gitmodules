@@ -1,0 +1,51 @@
+[submodule "airoha-kernel"]
+	path = sources/airoha-kernel
+	url = https://github.com/orangeyoo/airoha_kernel.git
+[submodule "feeds/packages"]
+	path = sources/feeds/packages
+	url = https://github.com/orangeyoo/packages.git
+[submodule "feeds/luci"]
+	path = sources/feeds/luci
+	url = https://github.com/orangeyoo/luci.git
+[submodule "feeds/routing"]
+	path = sources/feeds/routing
+	url = https://git.openwrt.org/feed/routing.git
+[submodule "feeds/telephony"]
+	path = sources/feeds/telephony
+	url = https://git.openwrt.org/feed/telephony.git
+[submodule "feeds/video"]
+	path = sources/feeds/video
+	url = https://github.com/openwrt/video.git
+[submodule "feeds/istore"]
+	path = sources/feeds/istore
+	url = https://github.com/linkease/istore.git
+[submodule "feeds/argon"]
+	path = sources/feeds/argon
+	url = https://github.com/jerrykuku/luci-theme-argon.git
+[submodule "feeds/argonconfig"]
+	path = sources/feeds/argonconfig
+	url = https://github.com/jerrykuku/luci-app-argon-config.git
+[submodule "feeds/openclash"]
+	path = sources/feeds/openclash
+	url = https://github.com/vernesong/OpenClash.git
+[submodule "feeds/passwall2"]
+	path = sources/feeds/passwall2
+	url = https://github.com/Openwrt-Passwall/openwrt-passwall2.git
+[submodule "feeds/passwall_packages"]
+	path = sources/feeds/passwall_packages
+	url = https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git
+[submodule "feeds/nikki"]
+	path = sources/feeds/nikki
+	url = https://github.com/nikkinikki-org/OpenWrt-nikki.git
+[submodule "feeds/kenzok8"]
+	path = sources/feeds/kenzok8
+	url = https://github.com/kenzok8/openwrt-packages.git
+[submodule "feeds/diskman"]
+	path = sources/feeds/diskman
+	url = https://github.com/lisaac/luci-app-diskman.git
+[submodule "feeds/poweroffdevice"]
+	path = sources/feeds/poweroffdevice
+	url = https://github.com/sirpdboy/luci-app-poweroffdevice.git
+[submodule "feeds/passwall_luci"]
+	path = sources/feeds/passwall_luci
+	url = https://github.com/orangeyoo/openwrt-passwall.git

@@ -1,0 +1,163 @@
+{
+  "schema": 2,
+  "base_commit": "4e3279d2a252c4ce5bf3a5899b16d29e37fc053b",
+  "kernel": {
+    "version": "6.18.53",
+    "archive": {
+      "filename": "linux-6.18.53.tar.xz",
+      "url": "https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.18.53.tar.xz",
+      "sha256": "4d6fba95c2244b08a7b4144a4d38b9be4fb31abb5e7682ae40bb5cb11374cfe0",
+      "bytes": 154791744
+    },
+    "patches": {
+      "target/linux/generic/backport-6.18": "7fe931349a36d618ec889ce393124277d23e91289b7c816cfb7bfe2191729ecb",
+      "target/linux/generic/pending-6.18": "72508a5626f0eedb1520d5e6c9bee29231c51004307ad268e0f1d3308893cc69",
+      "target/linux/generic/hack-6.18": "4232c2237dff98125388996c09722aad17d5db343dd6c5d4eb4cd65a0779faee",
+      "target/linux/airoha/patches-6.18": "c4577ae423f1c4340113f01a221318346e281ec40a59e7b39d722dc4b501e685"
+    },
+    "configs": {
+      "target/linux/generic/kernel-6.18": "141d90568420115c41583afb4630590f56b38190e4524f012500cf236acdb19e",
+      "target/linux/generic/config-6.18": "951bcc28d258f056777c10c454a9aa6735bb51bf2e08cdb88ea09c17937c88e8",
+      "target/linux/airoha/config-6.18": "5601b3c165e34e8d724c6a4181f1aafb5ecf7e1ebfb712725e85aba212b0f8f3",
+      "target/linux/airoha/an7581/config-6.18": "023a67e794762cdbda719c11942f9274561c7d8efad0bd58e8d1b6735791f168"
+    },
+    "package_version": "6.18.53"
+  },
+  "sources": [
+    {
+      "name": "airoha-kernel",
+      "path": "sources/airoha-kernel",
+      "upstream": "https://github.com/orangeyoo/airoha_kernel.git",
+      "commit": "3853d222f30aa7d8c4b8ba73ccc956d6faad6e70",
+      "shallow": true,
+      "role": "reference-only",
+      "build_input": false,
+      "note": "Sirherobrine23 fork kept pinned for the future xPON port; not used by firmware builds on this branch"
+    },
+    {
+      "name": "feeds/packages",
+      "path": "sources/feeds/packages",
+      "upstream": "https://github.com/orangeyoo/packages.git",
+      "commit": "b2142fa845b2b88ab93760665f9fd37ffa7af56e",
+      "shallow": true
+    },
+    {
+      "name": "feeds/luci",
+      "path": "sources/feeds/luci",
+      "upstream": "https://github.com/orangeyoo/luci.git",
+      "commit": "f7f0d5de635e3c982e2f14e0b57c91edd5133807",
+      "shallow": true
+    },
+    {
+      "name": "feeds/routing",
+      "path": "sources/feeds/routing",
+      "upstream": "https://git.openwrt.org/feed/routing.git",
+      "commit": "4b9891b9136259f93294a424507ed24c5e8c1cbd",
+      "shallow": true
+    },
+    {
+      "name": "feeds/telephony",
+      "path": "sources/feeds/telephony",
+      "upstream": "https://git.openwrt.org/feed/telephony.git",
+      "commit": "5d68d53c160a325ea9d03fce393e051573bcc736",
+      "shallow": true
+    },
+    {
+      "name": "feeds/video",
+      "path": "sources/feeds/video",
+      "upstream": "https://github.com/openwrt/video.git",
+      "commit": "6917907d4d6c670cf85be525d23216595655061d",
+      "shallow": true
+    },
+    {
+      "name": "feeds/istore",
+      "path": "sources/feeds/istore",
+      "upstream": "https://github.com/linkease/istore.git",
+      "commit": "a97ace34f2da358a015b094d326bba2697697f2e",
+      "shallow": true
+    },
+    {
+      "name": "feeds/argon",
+      "path": "sources/feeds/argon",
+      "upstream": "https://github.com/jerrykuku/luci-theme-argon.git",
+      "commit": "539e3e1db56b2348c3655615540e45638b797c73",
+      "shallow": true
+    },
+    {
+      "name": "feeds/argonconfig",
+      "path": "sources/feeds/argonconfig",
+      "upstream": "https://github.com/jerrykuku/luci-app-argon-config.git",
+      "commit": "445af53fbee6e00fa6efc0ae33f8b2854df65500",
+      "shallow": true
+    },
+    {
+      "name": "feeds/openclash",
+      "path": "sources/feeds/openclash",
+      "upstream": "https://github.com/vernesong/OpenClash.git",
+      "commit": "e553e82e01c697aefbe1555261a503f425e00ccd",
+      "shallow": true
+    },
+    {
+      "name": "feeds/passwall2",
+      "path": "sources/feeds/passwall2",
+      "upstream": "https://github.com/Openwrt-Passwall/openwrt-passwall2.git",
+      "commit": "e3788855d3cb3ddc3f4027ea2480d7c19019f033",
+      "shallow": true
+    },
+    {
+      "name": "feeds/passwall_packages",
+      "path": "sources/feeds/passwall_packages",
+      "upstream": "https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git",
+      "commit": "3ce5cebb8033b0ac8e4d314066b9e2bfc1e1b258",
+      "shallow": true
+    },
+    {
+      "name": "feeds/nikki",
+      "path": "sources/feeds/nikki",
+      "upstream": "https://github.com/nikkinikki-org/OpenWrt-nikki.git",
+      "commit": "78e1a751d55ed0762811f054ee699049473da7b8",
+      "shallow": true
+    },
+    {
+      "name": "feeds/kenzok8",
+      "path": "sources/feeds/kenzok8",
+      "upstream": "https://github.com/kenzok8/openwrt-packages.git",
+      "commit": "22516b1211551cfa60dab4b6861010ba5a7ba802",
+      "shallow": true
+    },
+    {
+      "name": "feeds/diskman",
+      "path": "sources/feeds/diskman",
+      "upstream": "https://github.com/lisaac/luci-app-diskman.git",
+      "commit": "c20df1d4f40d86e32fd919f33122b2a48f8a99b4",
+      "shallow": true
+    },
+    {
+      "name": "feeds/poweroffdevice",
+      "path": "sources/feeds/poweroffdevice",
+      "upstream": "https://github.com/sirpdboy/luci-app-poweroffdevice.git",
+      "commit": "8f53359c3234c7c398b846b5425f9b0b017c03ec",
+      "shallow": true
+    },
+    {
+      "name": "feeds/passwall_luci",
+      "path": "sources/feeds/passwall_luci",
+      "upstream": "https://github.com/orangeyoo/openwrt-passwall.git",
+      "commit": "9af9f91f7004bb1556ab50c037e4cfcbc31e3972",
+      "shallow": true
+    }
+  ],
+  "active_feeds": [
+    "packages",
+    "luci",
+    "routing",
+    "istore",
+    "kenzok8",
+    "openclash",
+    "passwall_packages",
+    "nikki",
+    "poweroffdevice",
+    "passwall_luci"
+  ],
+  "hardware_verified": false
+}

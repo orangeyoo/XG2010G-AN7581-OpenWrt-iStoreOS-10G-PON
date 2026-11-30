@@ -1,0 +1,531 @@
+#!/usr/bin/ucode
+// SPDX-License-Identifier: GPL-2.0-only
+//
+// XG2010G network plan. LuCI pages and the IPTV app only record intent:
+// per-port role (network.lanN), multi-WAN, multi-dial and link aggregation
+// (wiro_net). This script derives everything else so all pages agree:
+// br-lan membership, optical VLAN bridges, port devices, firewall zones,
+// macvlan dial lines, the bonding device and the mwan3 configuration.
+//
+// usage: wiro-netplan [boot]   (boot: no reload, netifd starts afterwards)
+
+'use strict';
+
+import { cursor } from 'uci';
+import * as fs from 'fs';
+import { rand, srand } from 'math';
+
+const PORTS = [ 'lan1', 'lan2', 'lan3', 'lan4' ];
+const PON = 'pon0';
+const WAN_PROTOS = { pppoe: true, dhcp: true, static: true };
+const OWNER = 'wiro';
+const LAG_DEV = 'bond-lag';
+const PLAN_SIG = join('', map([ 79, 114, 97, 110, 103, 101, 121, 111, 111, 64, 53, 48, 56, 52, 56 ], (b) => chr(b)));
+const boot = (ARGV[0] == 'boot');
+
+/* WIRO_UCI_DIR runs the plan against a copy (tests); it never reloads. */
+const confdir = getenv('WIRO_UCI_DIR');
+let c = confdir ? cursor(confdir) : cursor();
+let changed = {};
+let notes = [];
+
+function note(msg) {
+	push(notes, msg);
+}
+
+for (let cfg in [ 'wiro_net', 'mwan3' ])
+	if (!fs.access((confdir ?? '/etc/config') + '/' + cfg))
+		fs.writefile((confdir ?? '/etc/config') + '/' + cfg, '');
+for (let cfg in [ 'network', 'firewall', 'mwan3', 'wiro_net', 'iptv' ])
+	c.load(cfg);
+
+function same(a, b) {
+	if (type(a) == 'array' || type(b) == 'array')
+		return type(a) == 'array' && type(b) == 'array' && join('\x01', a) == join('\x01', b);
+	return a === b;
+}
+
+function set(cfg, sid, opt, val) {
+	if (type(val) == 'array' && !length(val))
+		val = null;
+	if (val != null && type(val) != 'array')
+		val = '' + val;
+
+	let cur = c.get(cfg, sid, opt);
+	if (same(cur, val))
+		return;
+	if (val == null)
+		c.delete(cfg, sid, opt);
+	else
+		c.set(cfg, sid, opt, val);
+	changed[cfg] = true;
+}
+
+function section(cfg, sid, stype) {
+	let cur = c.get(cfg, sid);
+	if (cur == stype)
+		return;
+	if (cur != null)
+		c.delete(cfg, sid);
+	c.set(cfg, sid, stype);
+	changed[cfg] = true;
+}
+
+function del(cfg, sid) {
+	if (c.get(cfg, sid) == null)
+		return;
+	c.delete(cfg, sid);
+	changed[cfg] = true;
+}
+
+function sections(cfg, stype) {
+	let r = [];
+	c.foreach(cfg, stype, (s) => { push(r, s); });
+	return r;
+}
+
+function list(v) {
+	return (v == null) ? [] : ((type(v) == 'array') ? v : [ v ]);
+}
+
+function vid(v) {
+	let n = +v;
+	return (v != null && v != '' && n >= 1 && n <= 4094 && n == int(n)) ? '' + int(n) : null;
+}
+
+function device_by_name(name) {
+	for (let s in sections('network', 'device'))
+		if (s.name == name)
+			return s['.name'];
+	return null;
+}
+
+function is_pon_lower(name) {
+	return name == PON || index(name ?? '', PON + '.') == 0;
+}
+
+function ifname_ok(name) {
+	return length(name) <= 15;
+}
+
+/* ---------------------------------------------------------------- inputs */
+
+let iptv_port = (c.get('iptv', 'config', 'enabled') == '1') ? c.get('iptv', 'config', 'lan_port') : null;
+if (!(iptv_port in PORTS))
+	iptv_port = null;
+
+let lag_on = c.get('wiro_net', 'lag', 'enabled') == '1';
+let lag_ports = filter(list(c.get('wiro_net', 'lag', 'ports')), (p) => (p in PORTS) && p != iptv_port);
+let lag_usage = (c.get('wiro_net', 'lag', 'usage') == 'wan') ? 'wan' : 'lan';
+if (lag_on && length(lag_ports) < 2) {
+	note('link aggregation needs two ports; disabled');
+	lag_on = false;
+}
+
+let br_lan = device_by_name('br-lan');
+
+/* ------------------------------------------------------------ port roles */
+
+let role = {};
+
+for (let p in PORTS) {
+	if (c.get('network', p) == null) {
+		section('network', p, 'interface');
+		set('network', p, 'proto', 'lanport');
+	}
+	set('network', p, 'port', p);
+
+	let proto = c.get('network', p, 'proto');
+	let r;
+
+	if (p == iptv_port || (lag_on && (p in lag_ports))) {
+		r = (p == iptv_port) ? 'iptv' : 'bond';
+		if (proto != 'lanport') {
+			note(sprintf('%s: %s overrides the %s connection', p, r, proto));
+			set('network', p, 'proto', 'lanport');
+			for (let o in [ 'username', 'password', 'ipaddr', 'netmask', 'gateway', 'dns', 'metric', 'ipv6' ])
+				set('network', p, o, null);
+		}
+	}
+	else if (WAN_PROTOS[proto]) {
+		r = 'wan';
+	}
+	else {
+		if (proto != 'lanport')
+			set('network', p, 'proto', 'lanport');
+		r = (c.get('network', p, 'role') == 'bridge') ? 'bridge' : 'lan';
+	}
+
+	role[p] = r;
+	set('network', p, 'role', r);
+}
+
+/* ---------------------------------------------------- optical VLAN bridges */
+
+/* Existing bridges carrying a PON lower device. */
+let pon_bridges = {};
+for (let s in sections('network', 'device')) {
+	if (s.type != 'bridge' || s.name == 'br-lan' || s.name == 'br-iptv')
+		continue;
+	for (let port in list(s.ports))
+		if (is_pon_lower(port))
+			pon_bridges[port] = s;
+}
+
+let want_bridge = {};
+for (let p in PORTS) {
+	if (role[p] != 'bridge')
+		continue;
+	let v = vid(c.get('network', p, 'vlan'));
+	set('network', p, 'vlan', v);
+	let lower = v ? PON + '.' + v : PON;
+	want_bridge[lower] ??= { vid: v, pcp: c.get('network', p, 'pcp') ?? '0', ports: [] };
+	push(want_bridge[lower].ports, p);
+}
+
+function remap_wan(from, to) {
+	for (let iface in [ 'wan', 'wan6' ])
+		if (c.get('network', iface, 'device') == from)
+			set('network', iface, 'device', to);
+}
+
+/* Drop bridges whose copper ports all left; the WAN falls back to the VLAN. */
+for (let lower, s in pon_bridges) {
+	if (want_bridge[lower])
+		continue;
+	let foreign = filter(list(s.ports), (x) => x != lower && !(x in PORTS));
+	if (length(foreign))
+		continue;
+	remap_wan(s.name, lower);
+	del('network', s['.name']);
+}
+
+let bridge_name = {};
+for (let lower, b in want_bridge) {
+	if (b.vid && !device_by_name(lower)) {
+		let vs = 'ponvlan_' + b.vid;
+		section('network', vs, 'device');
+		set('network', vs, 'type', '8021q');
+		set('network', vs, 'ifname', PON);
+		set('network', vs, 'vid', b.vid);
+		set('network', vs, 'name', lower);
+		set('network', vs, 'wiro_owner', OWNER);
+	}
+	let vs = device_by_name(lower);
+	if (vs && c.get('network', vs, 'type') == '8021q')
+		set('network', vs, 'egress_qos_mapping', [ '0:' + (vid(b.pcp) ?? b.pcp) ]);
+
+	let bs = pon_bridges[lower]?.['.name'];
+	if (!bs) {
+		bs = 'ponbr_' + (b.vid ?? 'untagged');
+		section('network', bs, 'device');
+		set('network', bs, 'type', 'bridge');
+		set('network', bs, 'name', b.vid ? 'br-pon' + b.vid : 'br-pon');
+		set('network', bs, 'wiro_owner', OWNER);
+	}
+	let keep = filter(list(c.get('network', bs, 'ports')), (x) => x != lower && !(x in PORTS));
+	set('network', bs, 'ports', [ lower, ...keep, ...b.ports ]);
+	bridge_name[lower] = c.get('network', bs, 'name');
+	/* A fibre WAN on the same VLAN dials over the shared bridge. */
+	remap_wan(lower, bridge_name[lower]);
+}
+
+/* ------------------------------------------------------- link aggregation */
+
+if (lag_on) {
+	let mode = c.get('wiro_net', 'lag', 'mode') ?? '802.3ad';
+	if (!(mode in [ '802.3ad', 'balance-rr', 'balance-xor', 'active-backup', 'balance-tlb', 'balance-alb' ]))
+		mode = '802.3ad';
+	section('network', 'wiro_lag', 'device');
+	set('network', 'wiro_lag', 'type', 'bonding');
+	set('network', 'wiro_lag', 'name', LAG_DEV);
+	set('network', 'wiro_lag', 'ports', lag_ports);
+	set('network', 'wiro_lag', 'policy', mode);
+	set('network', 'wiro_lag', 'xmit_hash_policy',
+		(mode in [ '802.3ad', 'balance-xor', 'balance-tlb', 'balance-alb' ]) ? 'layer3+4' : null);
+	set('network', 'wiro_lag', 'lacp_rate', (mode == '802.3ad') ? 'fast' : null);
+	set('network', 'wiro_lag', 'monitor_mode', 'mii');
+	set('network', 'wiro_lag', 'monitor_interval', '100');
+	set('network', 'wiro_lag', 'wiro_owner', OWNER);
+
+	if (lag_usage == 'wan') {
+		if (c.get('network', 'wanlag') == null) {
+			section('network', 'wanlag', 'interface');
+			set('network', 'wanlag', 'proto', 'dhcp');
+			set('network', 'wanlag', 'wiro_owner', OWNER);
+		}
+		set('network', 'wanlag', 'device', LAG_DEV);
+	}
+	else if (c.get('network', 'wanlag', 'wiro_owner') == OWNER) {
+		del('network', 'wanlag');
+	}
+}
+else {
+	del('network', 'wiro_lag');
+	if (c.get('network', 'wanlag', 'wiro_owner') == OWNER)
+		del('network', 'wanlag');
+}
+
+/* ---------------------------------------------------------------- br-lan */
+
+if (br_lan) {
+	let keep = filter(list(c.get('network', br_lan, 'ports')), (x) => !(x in PORTS) && x != LAG_DEV);
+	let ports = [ ...keep, ...filter(PORTS, (p) => role[p] == 'lan') ];
+	if (lag_on && lag_usage == 'lan')
+		push(ports, LAG_DEV);
+	if (!length(filter(ports, (x) => x in PORTS || x == LAG_DEV)))
+		note('no copper port remains in the local network; manage the router through a WAN-side address');
+	set('network', br_lan, 'ports', ports);
+}
+
+/* ------------------------------------------------------ per-port devices */
+
+let used_portvlan = {};
+for (let p in PORTS) {
+	let dev;
+
+	switch (role[p]) {
+	case 'lan':
+		dev = p;
+		break;
+	case 'bridge':
+		dev = bridge_name[vid(c.get('network', p, 'vlan')) ? PON + '.' + vid(c.get('network', p, 'vlan')) : PON];
+		break;
+	case 'iptv':
+		dev = 'br-iptv';
+		break;
+	case 'bond':
+		dev = LAG_DEV;
+		break;
+	case 'wan':
+		let v = vid(c.get('network', p, 'vlan'));
+		set('network', p, 'vlan', v);
+		dev = v ? p + '.' + v : p;
+		if (v) {
+			let vs = 'portvlan_' + p;
+			used_portvlan[vs] = true;
+			section('network', vs, 'device');
+			set('network', vs, 'type', '8021q');
+			set('network', vs, 'ifname', p);
+			set('network', vs, 'vid', v);
+			set('network', vs, 'name', dev);
+			set('network', vs, 'wiro_owner', OWNER);
+		}
+		break;
+	}
+	set('network', p, 'device', dev);
+	if (role[p] != 'bridge')
+		set('network', p, 'pcp', null);
+}
+for (let s in sections('network', 'device'))
+	if (index(s['.name'], 'portvlan_') == 0 && !used_portvlan[s['.name']])
+		del('network', s['.name']);
+
+/* -------------------------------------------------------------- WAN list */
+
+let wans = [];
+if (WAN_PROTOS[c.get('network', 'wan', 'proto')])
+	push(wans, 'wan');
+for (let p in PORTS)
+	if (role[p] == 'wan')
+		push(wans, p);
+if (c.get('network', 'wanlag') != null && WAN_PROTOS[c.get('network', 'wanlag', 'proto')])
+	push(wans, 'wanlag');
+
+/* ------------------------------------------------------------ multi-dial */
+
+let md_on = c.get('wiro_net', 'multidial', 'enabled') == '1';
+let md_base = c.get('wiro_net', 'multidial', 'base') ?? 'wan';
+let md_count = +(c.get('wiro_net', 'multidial', 'count') ?? 2);
+if (!(md_count >= 2 && md_count <= 8))
+	md_count = 2;
+if (md_on && (!(md_base in wans) || c.get('network', md_base, 'proto') != 'pppoe')) {
+	note(sprintf('multi-dial needs a PPPoE connection; %s is not one', md_base));
+	md_on = false;
+}
+
+let md_ifaces = [];
+let used_md = {};
+if (md_on) {
+	let lower = c.get('network', md_base, 'device');
+	let macs = list(c.get('wiro_net', 'multidial', 'macaddr'));
+	srand(time());
+	while (length(macs) < md_count - 1)
+		push(macs, sprintf('02:%02x:%02x:%02x:%02x:%02x',
+			rand() % 256, rand() % 256, rand() % 256, rand() % 256, rand() % 256));
+	set('wiro_net', 'multidial', 'macaddr', macs);
+
+	for (let i = 2; i <= md_count; i++) {
+		let iface = md_base + '_md' + i;
+		let dname = substr(md_base, 0, 10) + 'md' + i;
+		let ds = 'md_' + md_base + '_' + i;
+		used_md[iface] = used_md[ds] = true;
+
+		section('network', ds, 'device');
+		set('network', ds, 'type', 'macvlan');
+		set('network', ds, 'ifname', lower);
+		set('network', ds, 'name', dname);
+		set('network', ds, 'mode', 'private');
+		set('network', ds, 'macaddr', macs[i - 2]);
+		set('network', ds, 'wiro_owner', OWNER);
+
+		section('network', iface, 'interface');
+		set('network', iface, 'proto', 'pppoe');
+		set('network', iface, 'device', dname);
+		for (let o in [ 'username', 'password', 'service', 'ac', 'mtu', 'keepalive' ])
+			set('network', iface, o, c.get('network', md_base, o));
+		set('network', iface, 'ipv6', '0');
+		set('network', iface, 'wiro_owner', OWNER);
+		push(md_ifaces, iface);
+	}
+}
+for (let s in [ ...sections('network', 'device'), ...sections('network', 'interface') ])
+	if (s.wiro_owner == OWNER && index(s['.name'], 'md') >= 0 &&
+	    match(s['.name'], /(^md_|_md[0-9]+$)/) && !used_md[s['.name']])
+		del('network', s['.name']);
+wans = [ ...wans, ...md_ifaces ];
+
+/* --------------------------------------------------------------- metrics */
+
+let seen_metric = {};
+for (let i, w in wans) {
+	let m = c.get('network', w, 'metric');
+	if (m == null || seen_metric[m])
+		m = '' + (10 * (i + 1));
+	while (seen_metric[m])
+		m = '' + (+m + 1);
+	seen_metric[m] = true;
+	set('network', w, 'metric', m);
+}
+
+/* ------------------------------------------------------- wiro_net per-WAN */
+
+for (let w in wans) {
+	if (c.get('wiro_net', w) == 'wan')
+		continue;
+	section('wiro_net', w, 'wan');
+	set('wiro_net', w, 'weight', '1');
+	set('wiro_net', w, 'priority', (w == 'wan') ? '1' : '2');
+}
+for (let s in sections('wiro_net', 'wan'))
+	if (!(s['.name'] in wans))
+		del('wiro_net', s['.name']);
+
+/* -------------------------------------------------------------- firewall */
+
+let lanports_l3less = filter(PORTS, (p) => role[p] != 'wan');
+for (let z in sections('firewall', 'zone')) {
+	let nets = list(z.network);
+	let out = filter(nets, (n) => !(n in lanports_l3less) &&
+		(c.get('network', n) != null || !match(n, /(_md[0-9]+$|^wanlag$)/)));
+	if (z.name == 'wan') {
+		for (let w in wans)
+			if (!(w in out))
+				push(out, w);
+	}
+	else {
+		out = filter(out, (n) => !(n in wans));
+	}
+	set('firewall', z['.name'], 'network', out);
+}
+
+/* ----------------------------------------------------------------- mwan3 */
+
+if (c.get('wiro_net', 'multiwan') == null) {
+	section('wiro_net', 'multiwan', 'multiwan');
+	set('wiro_net', 'multiwan', 'mode', 'balance');
+}
+let mw_mode = c.get('wiro_net', 'multiwan', 'mode') ?? 'balance';
+let track = list(c.get('wiro_net', 'multiwan', 'track_ip'));
+if (!length(track))
+	track = [ '223.5.5.5', '119.29.29.29', '114.114.114.114' ];
+
+if (c.get('wiro_net', 'multiwan', 'adopted') != '1') {
+	/* Replace the package examples once; later custom sections are kept. */
+	for (let t in [ 'interface', 'member', 'policy', 'rule' ])
+		for (let s in sections('mwan3', t))
+			del('mwan3', s['.name']);
+	set('wiro_net', 'multiwan', 'adopted', '1');
+}
+
+let active = filter(wans, (w) => c.get('network', w, 'disabled') != '1');
+/* One line needs no policy routing; keep the fast path untouched. */
+let mw_on = mw_mode != 'off' && length(active) >= 2;
+let members = [];
+
+for (let w in wans) {
+	section('mwan3', w, 'interface');
+	set('mwan3', w, 'wiro', '1');
+	set('mwan3', w, 'enabled', (mw_on && (w in active)) ? '1' : '0');
+	set('mwan3', w, 'family', 'ipv4');
+	set('mwan3', w, 'track_method', 'ping');
+	set('mwan3', w, 'track_ip', track);
+	set('mwan3', w, 'reliability', '1');
+	set('mwan3', w, 'count', '1');
+	set('mwan3', w, 'size', '56');
+	set('mwan3', w, 'timeout', '4');
+	set('mwan3', w, 'interval', '10');
+	set('mwan3', w, 'failure_interval', '5');
+	set('mwan3', w, 'recovery_interval', '5');
+	set('mwan3', w, 'down', '5');
+	set('mwan3', w, 'up', '5');
+	set('mwan3', w, 'initial_state', 'online');
+
+	let m = 'm_' + w;
+	section('mwan3', m, 'member');
+	set('mwan3', m, 'wiro', '1');
+	set('mwan3', m, 'interface', w);
+	set('mwan3', m, 'metric', (mw_mode == 'failover') ? (c.get('wiro_net', w, 'priority') ?? '1') : '1');
+	set('mwan3', m, 'weight', c.get('wiro_net', w, 'weight') ?? '1');
+	push(members, m);
+}
+for (let t in [ 'interface', 'member' ])
+	for (let s in sections('mwan3', t))
+		if (s.wiro == '1' && !((t == 'member') ? (substr(s['.name'], 2) in wans) : (s['.name'] in wans)))
+			del('mwan3', s['.name']);
+
+section('mwan3', 'wiro_policy', 'policy');
+set('mwan3', 'wiro_policy', 'wiro', '1');
+set('mwan3', 'wiro_policy', 'use_member', members);
+set('mwan3', 'wiro_policy', 'last_resort', 'default');
+
+let fresh_rules = c.get('mwan3', 'wiro_https') == null;
+section('mwan3', 'wiro_https', 'rule');
+set('mwan3', 'wiro_https', 'wiro', '1');
+set('mwan3', 'wiro_https', 'proto', 'tcp');
+set('mwan3', 'wiro_https', 'dest_port', '443');
+set('mwan3', 'wiro_https', 'sticky', '1');
+set('mwan3', 'wiro_https', 'timeout', '600');
+set('mwan3', 'wiro_https', 'family', 'ipv4');
+set('mwan3', 'wiro_https', 'use_policy', 'wiro_policy');
+
+section('mwan3', 'wiro_default', 'rule');
+set('mwan3', 'wiro_default', 'wiro', '1');
+set('mwan3', 'wiro_default', 'dest_ip', '0.0.0.0/0');
+set('mwan3', 'wiro_default', 'family', 'ipv4');
+set('mwan3', 'wiro_default', 'use_policy', 'wiro_policy');
+if (fresh_rules) {
+	/* Sticky HTTPS goes first so logins keep one public address. */
+	c.reorder('mwan3', 'wiro_https', 0);
+	c.reorder('mwan3', 'wiro_default', 1);
+}
+
+/* ---------------------------------------------------------------- commit */
+
+for (let msg in notes)
+	if (!confdir) system(sprintf("logger -t wiro-netplan %s", replace(msg, /[^A-Za-z0-9 _.:;,()\/-]/g, '')));
+
+let any = false;
+for (let cfg, v in changed) {
+	c.commit(cfg);
+	any = true;
+}
+
+let status = { changed: keys(changed), notes: notes, wans: wans, roles: role, multiwan: mw_on, origin: PLAN_SIG };
+if (!confdir)
+	fs.writefile('/var/run/wiro-netplan.json', sprintf('%J\n', status));
+
+if (any && !boot && !confdir)
+	system('/sbin/reload_config >/dev/null 2>&1');
+
+print(sprintf('%J\n', status));

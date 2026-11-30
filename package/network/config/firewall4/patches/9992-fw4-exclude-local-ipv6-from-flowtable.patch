@@ -1,0 +1,5 @@
+--- a/root/usr/share/firewall4/templates/ruleset.uc
++++ b/root/usr/share/firewall4/templates/ruleset.uc
+@@ -138 +138 @@
+-		meta l4proto { tcp, udp } flow offload @ft;
++		meta nfproto . iifname . oifname != { ipv6 . "br-lan" . "br-lan" } meta l4proto { tcp, udp } flow offload @ft;

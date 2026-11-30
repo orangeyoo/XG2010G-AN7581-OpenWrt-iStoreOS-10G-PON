@@ -1,0 +1,57 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8"
+
+msgid "PON Status"
+msgstr "PON 状态"
+
+msgid "Item"
+msgstr "项目"
+
+msgid "Value"
+msgstr "数值"
+
+msgid "PON mode (uci pon)"
+msgstr "PON 模式（uci pon 配置）"
+
+msgid "pon (PON WAN) operstate"
+msgstr "pon（PON 广域网）链路状态"
+
+msgid "pon0 operstate"
+msgstr "pon0 链路状态"
+
+msgid "omci operstate"
+msgstr "omci 链路状态"
+
+msgid "oam operstate"
+msgstr "oam 链路状态"
+
+msgid "lan1 (10G) state/speed"
+msgstr "lan1（10G）状态/速率"
+
+msgid "lan2 (10G) state/speed"
+msgstr "lan2（10G）状态/速率"
+
+msgid "lan3 (2.5G) state/speed"
+msgstr "lan3（2.5G）状态/速率"
+
+msgid "Loaded driver modules"
+msgstr "已加载驱动模块"
+
+msgid "PON firmware blob (A60993)"
+msgstr "PON 固件文件（A60993）"
+
+msgid "ponctl helper"
+msgstr "ponctl 辅助工具"
+
+msgid "Recent log (pon/xpon/pcm)"
+msgstr "近期日志（pon/xpon/pcm）"
+
+msgid "(no pon-related log lines)"
+msgstr "（暂无 pon 相关日志）"
+
+msgid "Failed to query the status plugin (luci.xg2010g_pon)."
+msgstr "状态插件查询失败（luci.xg2010g_pon）。"
+
+msgid "Read-only status of the PON WAN, Ethernet ports, xPON driver modules and PON firmware."
+msgstr "PON 广域网、以太网口、xPON 驱动模块与 PON 固件的只读状态页。"

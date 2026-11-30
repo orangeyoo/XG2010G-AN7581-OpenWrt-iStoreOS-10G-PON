@@ -1,0 +1,377 @@
+// SPDX-License-Identifier: GPL-2.0-only OR MIT
+//
+// Gemtek XG2010G (XG2010G) - AN7581 PON ONT router.
+// Orangeyoo@50848, stock-aligned reauthoring 2026-11-12.
+//
+// Source-derived board candidate, not hardware-validated. Stock evidence
+// is device-class evidence, not proof of per-unit wiring or calibration:
+//   - partition map: vendor DTB partition table + U-Boot `mtd` (tclinux
+//     dual-slot at 0x600000/0x4600000, system UBI at 0x8600000, reserved_bmt)
+//   - PHY addresses/resets: vendor DTB mdio-bus (RTL8261N @5/@8, C45,
+//     resets GPIO29/GPIO27 active-low) + stock dmesg (EN8811H @0xf)
+//   - internal GSW exists; external 1G jack/port mapping is UNVERIFIED
+//   - PON/PCM/tod register windows: SoC constants shared with the vendor DTB
+//   - bootargs: vendor cmdline (root=/dev/mtdblock3 ro, ubi.mtd=system,
+//     qdma_init=69bb, serdes_*, onu_type=71)
+// The stock layout deliberately has NO UBI/fit container over the tclinux
+// slots; auto-attach over tclinux is what erased the stock firmware on
+// 2026-11-12. Facts: Documents/XG2010G/evidence/stock-alignment-20261112.md
+
+#include "an7581-nokia_xg-040g-md-common.dtsi"
+
+/ {
+	model = "Gemtek XG2010G";
+	compatible = "gemtek,xg2010g-ubi", "airoha,an7581", "airoha,en7581";
+
+	memory@80000000 {
+		reg = <0x0 0x80000000 0x0 0x40000000>;
+	};
+
+	chosen {
+		/* Stock sdram_conf=0x00108893 = 1 GiB; the nokia common dtsi caps
+		 * usable memory at 512 MiB for its board. */
+		linux,usable-memory-range = <0x0 0x80000000 0x0 0x40000000>;
+		bootargs = "root=/dev/mtdblock3 ro rootfstype=squashfs console=ttyS0,115200n8 earlycon ubi.mtd=system qdma_init=69bb serdes_sel=0 serdes_pon=000 serdes_ethernet=411 onu_type=71";
+	};
+
+	/* Nokia-reference LED map from the common dtsi does not match this
+	 * board; stock drives LEDs from /userfs/led.conf. Re-added after
+	 * GPIO bank cross-check on hardware. */
+	/delete-node/ leds;
+
+	/* nokia common dtsi aliases point at its LED nodes, which do not
+	 * exist on this board (stock drives LEDs from /userfs/led.conf). */
+	aliases {
+		/delete-property/ led-boot;
+		/delete-property/ led-failsafe;
+		/delete-property/ led-running;
+		/delete-property/ led-upgrade;
+	};
+
+
+
+
+	/* AN7581 xPON MAC + ToD + optical PHY, per airoha_kernel
+	 * (airoha,an7581-xpon); register windows match the stock vendor DTB
+	 * (xpon engine 0x1fb60000.., tod 0x1fbe2300). */
+	xpon_phy: phy@1faf0000 {
+		compatible = "airoha,an7581-xpon-phy";
+		reg = <0x0 0x1faf0000 0x0 0x1000>,
+		      <0x0 0x1fa8a000 0x0 0x1000>,
+		      <0x0 0x1fa8b000 0x0 0x1000>;
+		reg-names = "pcs", "ana", "pma";
+
+		pinctrl-names = "default";
+		pinctrl-0 = <&pon_pinctrl>;
+
+		resets = <&scuclk EN7581_XPON_PHY_RST>;
+		reset-names = "phy";
+
+		airoha,scu = <&scuclk>;
+
+		/* Sirherobrine23 board value; verify against stock on hardware. */
+		tx-disable-gpios = <&en7581_pinctrl 38 GPIO_ACTIVE_HIGH>;
+
+		#phy-cells = <0>;
+
+		/* No verified local frontend, calibration, identity or TX polarity. */
+		status = "disabled";
+	};
+
+	xpon: xmac@1fb60000 {
+		compatible = "airoha,an7581-xpon";
+
+		reg = <0x0 0x1fb60000 0x0 0x10000>,
+		      <0x0 0x1fbe2300 0x0 0xd4>;
+		reg-names = "mac", "tod";
+
+		interrupts = <GIC_SPI 42 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 34 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 78 IRQ_TYPE_LEVEL_HIGH>;
+		interrupt-names = "mac", "dying-gasp", "tod";
+
+		resets = <&scuclk EN7581_XPON_MAC_RST>;
+		reset-names = "mac";
+
+		phys = <&xpon_phy>;
+		phy-names = "xpon";
+
+		ethernet = <&gdm2>;
+		airoha,scu = <&scuclk>;
+
+		/* Future native xPON path only; never enable with donor/default data. */
+		status = "disabled";
+	};
+
+	pcm_spi: pcm-spi@1fbc0000 {
+		compatible = "airoha,en7581-pcm-spi-si32192";
+		reg = <0x0 0x1fbc0000 0x0 0x30>,
+		      <0x0 0x1fbd0000 0x0 0x5000>;
+		reg-names = "spi", "pcm";
+		airoha,chip-scu = <&chip_scu>;
+		airoha,np-scu = <&scuclk>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&pcm_spi_pins>;
+		/* No complete SLIC/PCM driver or electrical calibration: unsupported. */
+		status = "disabled";
+	};
+};
+
+&en7581_pinctrl {
+	pon_pinctrl: pon {
+		mux {
+			function = "pon";
+			groups = "pon";
+		};
+	};
+
+	pcm_spi_pins: pcm-spi-pins {
+		mux {
+			function = "pcm_spi";
+			groups = "pcm_spi", "pcm_spi_int", "pcm_spi_rst",
+				 "pcm_spi_cs1";
+		};
+	};
+};
+
+&i2c0 {
+	compatible = "airoha,en7523-i2c";
+	clock-frequency = <400000>;
+	status = "okay";
+};
+
+&i2c1 {
+	compatible = "airoha,en7523-i2c";
+	clock-frequency = <400000>;
+	status = "okay";
+};
+
+/* Stock flash map: tclinux slots are raw (kernel + squashfs rootfs); only
+ * the system partition is UBI (rootfs_data / config / log volumes). */
+&spi_nand {
+	partitions {
+		compatible = "fixed-partitions";
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		bootloader@0 {
+			label = "bootloader";
+			reg = <0x00000000 0x00200000>;
+			read-only;
+		};
+
+		uenv@200000 {
+			label = "uenv";
+			reg = <0x00200000 0x00200000>;
+			read-only;
+		};
+
+		dsd@400000 {
+			label = "dsd";
+			reg = <0x00400000 0x00200000>;
+			read-only;
+		};
+
+		tclinux@600000 {
+			label = "tclinux";
+			reg = <0x00600000 0x04000000>;
+		};
+
+		tclinux_slave@4600000 {
+			label = "tclinux_slave";
+			reg = <0x04600000 0x04000000>;
+		};
+
+		system@8600000 {
+			label = "system";
+			reg = <0x08600000 0x10000000>;
+			compatible = "linux,ubi";
+
+			volumes {
+				ubi-volume-rootfs_data {
+					volname = "rootfs_data";
+				};
+
+				ubi-volume-config {
+					volname = "config";
+				};
+
+				ubi-volume-log {
+					volname = "log";
+				};
+			};
+		};
+
+		reserved-bmt@1be00000 {
+			label = "reserved_bmt";
+			reg = <0x1be00000 0x04200000>;
+			read-only;
+		};
+	};
+};
+
+&pcie0 { status = "disabled"; };
+&pcie1 { status = "disabled"; };
+&pcie2 { status = "disabled"; };
+/* Type-C data wiring, role and VBUS/CC/PD are unverified, not power-only. */
+&usb0 { status = "disabled"; };
+&usb1 { status = "disabled"; };
+/* USB0 generic PHY is also required by lan3 USB-SERDES PCS. This is not
+ * permission to enable xHCI or the external 5V rail. */
+&usb0_phy { status = "okay"; };
+&usb1_phy { status = "disabled"; };
+&mmc0 { status = "disabled"; };
+
+/* Stock firmware runs the generic EN7581 NPU; keep it available. */
+&npu { status = "okay"; };
+
+/* Telephony remains unsupported; do not energize an uncalibrated FXS path. */
+&afe { status = "disabled"; };
+
+&cpufreq {
+	reg = <0x0 0x1FA20000 0x0 0x2C0
+	       0x0 0x1EFBE000 0x0 0x800>;
+	reg-names = "chip-scu", "mcucfg";
+};
+
+&mdio {
+	/* 10G LAN #1 - RTL8261N, stock reset GPIO29 */
+	rtl8261n_lan1: ethernet-phy@5 {
+		compatible = "ethernet-phy-ieee802.3-c45";
+		reg = <5>;
+
+		reset-gpios = <&en7581_pinctrl 29 GPIO_ACTIVE_LOW>;
+		reset-assert-us = <200000>;
+		reset-deassert-us = <200000>;
+	};
+
+	/* 10G LAN #2 - RTL8261N, stock reset GPIO27 */
+	rtl8261n_lan2: ethernet-phy@8 {
+		compatible = "ethernet-phy-ieee802.3-c45";
+		reg = <8>;
+
+		reset-gpios = <&en7581_pinctrl 27 GPIO_ACTIVE_LOW>;
+		reset-assert-us = <200000>;
+		reset-deassert-us = <200000>;
+	};
+};
+
+/* Optical WAN is withheld until local calibration/identity and explicit
+ * authorization are verified. Keep one future native xPON resource owner;
+ * the legacy PCS must not claim the same ANA/PMA/reset resources. */
+&gdm2 {
+	/delete-property/ pcs-handle;
+	status = "disabled";
+};
+
+&pon_pcs {
+	status = "disabled";
+};
+
+/* The nokia common dtsi wires gdm1's MAC from a factory UBI volume that
+ * does not exist in the stock flash map; MAC assignment happens in
+ * userspace from the dsd partition (01-xg2010g-mac uci-default). */
+&gdm1 {
+	/delete-property/ nvmem-cells;
+	/delete-property/ nvmem-cell-names;
+};
+
+&pcie_pcs {
+	status = "okay";
+};
+
+&gdm4 {
+	/* The nokia md-common dtsi drives gdm4 as a single 2.5G port with a
+	 * factory-UBI MAC cell; this board uses two eth-ports (10G + 2.5G)
+	 * and reads MACs from dsd in userspace. */
+	/delete-property/ nvmem-cells;
+	/delete-property/ nvmem-cell-names;
+	/delete-property/ openwrt,netdev-name;
+	/delete-property/ phy-handle;
+	/delete-property/ pcs-handle;
+	/delete-property/ phy-mode;
+
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	eth_port0: eth-port@0 {
+		compatible = "airoha,eth-port";
+		reg = <0>;
+
+		pcs-handle = <&eth_pcs>;
+
+		phy-handle = <&rtl8261n_lan1>;
+		phy-mode = "usxgmii";
+		managed = "in-band-status";
+
+		openwrt,netdev-name = "lan1";
+
+		status = "okay";
+	};
+
+	eth_port1: eth-port@1 {
+		compatible = "airoha,eth-port";
+		reg = <1>;
+
+		pcs-handle = <&usb_pcs>;
+
+		phy-handle = <&en8811>;
+		phy-mode = "2500base-x";
+
+		openwrt,netdev-name = "lan3";
+
+		status = "okay";
+	};
+};
+
+&usb_pcs {
+	status = "okay";
+};
+
+/* LAN2: retain the existing PCIe PCS lane 1 candidate. NBQ5 is its
+ * software routing contract, NOT proof that the board uses that lane. */
+&eth {
+	gdm3: ethernet@3 {
+		compatible = "airoha,eth-mac";
+		reg = <3>;
+		#address-cells = <1>;
+		#size-cells = <0>;
+		status = "okay";
+
+		eth_port5: eth-port@5 {
+			compatible = "airoha,eth-port";
+			reg = <5>;
+			pcs-handle = <&pcie_pcs 1>;
+			phy-handle = <&rtl8261n_lan2>;
+			phy-mode = "usxgmii";
+			managed = "in-band-status";
+			openwrt,netdev-name = "lan2";
+			status = "okay";
+		};
+	};
+};
+
+/* No evidenced external fourth-port mapping. Disable the inherited Nokia
+ * user ports/PHYs as well as the guessed port1; no lan4 is advertised.
+ * Keep the switch core/CPU conduit: it owns MDIO for all three external PHYs.
+ */
+&switch { status = "okay"; };
+&gsw_port1 { status = "disabled"; /delete-property/ label; };
+&gsw_port2 { status = "disabled"; /delete-property/ label; };
+&gsw_port3 { status = "disabled"; /delete-property/ label; };
+&gsw_port4 { status = "disabled"; /delete-property/ label; };
+&gsw_phy1 { status = "disabled"; };
+&gsw_phy2 { status = "disabled"; };
+&gsw_phy3 { status = "disabled"; };
+&gsw_phy4 { status = "disabled"; };
+
+/* The common board enables a GPIO-driven USB 5V rail. Do not inherit it
+ * on an unverified Type-C power/data path (possible backfeed). */
+&reg_usb_5v {
+	/delete-property/ regulator-boot-on;
+	status = "disabled";
+};
+
+/ {
+	usb-power { status = "disabled"; };
+};

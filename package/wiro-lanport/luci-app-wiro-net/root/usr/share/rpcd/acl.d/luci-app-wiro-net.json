@@ -1,0 +1,18 @@
+{
+	"luci-app-wiro-net": {
+		"description": "Port roles, multi-WAN, multi-dial and link aggregation",
+		"read": {
+			"uci": [ "network", "wiro_net", "iptv", "mwan3" ],
+			"ubus": {
+				"mwan3": [ "status" ]
+			},
+			"file": {
+				"/var/run/wiro-netplan.json": [ "read" ],
+				"/proc/net/bonding/bond-lag": [ "read" ]
+			}
+		},
+		"write": {
+			"uci": [ "network", "wiro_net" ]
+		}
+	}
+}

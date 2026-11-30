@@ -1,0 +1,256 @@
+Subject: [PATCH] omcproxy: add MLD-only mode without claiming IPv4 routing
+
+--- a/src/mrib.c
++++ b/src/mrib.c
+@@ -73,6 +73,8 @@
+ };
+ 
+ static struct mrib_iface mifs[MAXMIFS] = {};
++bool mrib_ipv6_only;
++
+ static struct uloop_fd mrt_fd = { .fd = -1 };
+ static struct uloop_fd mrt6_fd = { .fd = -1 };
+ 
+@@ -469,34 +471,35 @@
+ 	int fd;
+ 	int val;
+ 
+-	if ((fd = socket(AF_INET, SOCK_RAW, IPPROTO_IGMP)) < 0)
+-		goto err;
+-
+-	val = 1;
+-	if (setsockopt(fd, IPPROTO_IP, MRT_INIT, &val, sizeof(val)))
+-		goto err;
+-
+-	if (setsockopt(fd, IPPROTO_IP, IP_PKTINFO, &val, sizeof(val)))
+-		goto err;
+-
+-	// Configure IP header fields
+-	if (setsockopt(fd, IPPROTO_IP, IP_MULTICAST_TTL, &val, sizeof(val)))
+-		goto err;
+-
+-	val = 0xc0;
+-	if (setsockopt(fd, IPPROTO_IP, IP_TOS, &val, sizeof(val)))
+-		goto err;
+-
+-	val = 0;
+-	if (setsockopt(fd, IPPROTO_IP, IP_MULTICAST_LOOP, &val, sizeof(val)))
+-		goto err;
+-
+-	// Set router-alert option
+-	if (setsockopt(fd, IPPROTO_IP, IP_OPTIONS, &ipv4_rtr_alert, sizeof(ipv4_rtr_alert)))
+-		goto err;
+-
+-	mrt_fd.fd = fd;
+-
++	if (!mrib_ipv6_only) {
++		if ((fd = socket(AF_INET, SOCK_RAW, IPPROTO_IGMP)) < 0)
++			goto err;
++
++		val = 1;
++		if (setsockopt(fd, IPPROTO_IP, MRT_INIT, &val, sizeof(val)))
++			goto err;
++
++		if (setsockopt(fd, IPPROTO_IP, IP_PKTINFO, &val, sizeof(val)))
++			goto err;
++
++		// Configure IP header fields
++		if (setsockopt(fd, IPPROTO_IP, IP_MULTICAST_TTL, &val, sizeof(val)))
++			goto err;
++
++		val = 0xc0;
++		if (setsockopt(fd, IPPROTO_IP, IP_TOS, &val, sizeof(val)))
++			goto err;
++
++		val = 0;
++		if (setsockopt(fd, IPPROTO_IP, IP_MULTICAST_LOOP, &val, sizeof(val)))
++			goto err;
++
++		// Set router-alert option
++		if (setsockopt(fd, IPPROTO_IP, IP_OPTIONS, &ipv4_rtr_alert, sizeof(ipv4_rtr_alert)))
++			goto err;
++
++		mrt_fd.fd = fd;
++	}
+ 
+ 	if ((fd = socket(AF_INET6, SOCK_RAW, IPPROTO_ICMPV6)) < 0)
+ 		goto err;
+@@ -544,22 +547,29 @@
+ 	mrt_fd.cb = mrib_receive_mrt;
+ 	mrt6_fd.cb = mrib_receive_mrt6;
+ 
+-	uloop_fd_add(&mrt_fd, ULOOP_READ | ULOOP_EDGE_TRIGGER);
++	if (!mrib_ipv6_only)
++		uloop_fd_add(&mrt_fd, ULOOP_READ | ULOOP_EDGE_TRIGGER);
+ 	uloop_fd_add(&mrt6_fd, ULOOP_READ | ULOOP_EDGE_TRIGGER);
+ 
+ 	fd = -1;
+ 	errno = 0;
+ 
+ err:
+-	if (fd >= 0)
++	if (fd >= 0) {
++		int saved = errno;
+ 		close(fd);
++		if (mrt_fd.fd >= 0 && mrt_fd.fd != fd)
++			close(mrt_fd.fd);
++		mrt_fd.fd = -1;
++		return -saved;
++	}
+ 	return -errno;
+ }
+ 
+ // Create new interface entry
+ static struct mrib_iface* mrib_get_iface(int ifindex)
+ {
+-	if (mrt_fd.fd < 0 && mrib_init() < 0)
++	if (mrt6_fd.fd < 0 && mrib_init() < 0)
+ 		return NULL;
+ 
+ 	size_t mifid = mrib_find(ifindex);
+@@ -572,19 +582,23 @@
+ 
+ 	struct mrib_iface *iface = &mifs[mifid];
+ 
+-	struct vifctl ctl = {mifid, VIFF_USE_IFINDEX, 1, 0, { .vifc_lcl_ifindex = ifindex }, {INADDR_ANY}};
+-	if (setsockopt(mrt_fd.fd, IPPROTO_IP, MRT_ADD_VIF, &ctl, sizeof(ctl)))
+-		return NULL;
++	if (!mrib_ipv6_only) {
++		struct vifctl ctl = {mifid, VIFF_USE_IFINDEX, 1, 0, { .vifc_lcl_ifindex = ifindex }, {INADDR_ANY}};
++		if (setsockopt(mrt_fd.fd, IPPROTO_IP, MRT_ADD_VIF, &ctl, sizeof(ctl)))
++			return NULL;
++	}
+ 
+ 	struct mif6ctl ctl6 = {mifid, 0, 1, ifindex, 0};
+ 	if (setsockopt(mrt6_fd.fd, IPPROTO_IPV6, MRT6_ADD_MIF, &ctl6, sizeof(ctl6)))
+ 		return NULL;
+ 
+-	struct ip_mreqn mreq = {{INADDR_ALLIGMPV3RTRS_GROUP}, {INADDR_ANY}, ifindex};
+-	setsockopt(mrt_fd.fd, IPPROTO_IP, IP_ADD_MEMBERSHIP, &mreq, sizeof(mreq));
+-
+-	mreq.imr_multiaddr.s_addr = cpu_to_be32(INADDR_ALLRTRS_GROUP);
+-	setsockopt(mrt_fd.fd, IPPROTO_IP, IP_ADD_MEMBERSHIP, &mreq, sizeof(mreq));
++	if (!mrib_ipv6_only) {
++		struct ip_mreqn mreq = {{INADDR_ALLIGMPV3RTRS_GROUP}, {INADDR_ANY}, ifindex};
++		setsockopt(mrt_fd.fd, IPPROTO_IP, IP_ADD_MEMBERSHIP, &mreq, sizeof(mreq));
++
++		mreq.imr_multiaddr.s_addr = cpu_to_be32(INADDR_ALLRTRS_GROUP);
++		setsockopt(mrt_fd.fd, IPPROTO_IP, IP_ADD_MEMBERSHIP, &mreq, sizeof(mreq));
++	}
+ 
+ 	struct ipv6_mreq mreq6 = {MLD2_ALL_MCR_INIT, ifindex};
+ 	setsockopt(mrt6_fd.fd, IPPROTO_IPV6, IPV6_ADD_MEMBERSHIP, &mreq6, sizeof(mreq6));
+@@ -604,28 +618,33 @@
+ static void mrib_clean_iface(struct mrib_iface *iface)
+ {
+ 	if (list_empty(&iface->users) && list_empty(&iface->queriers)) {
+-		iface->ifindex = 0;
+ 		mrib_clean(&iface->timer);
+ 
+ 		size_t mifid = iface - mifs;
+ 		struct vifctl ctl = {mifid, VIFF_USE_IFINDEX, 1, 0,
+ 				{ .vifc_lcl_ifindex = iface->ifindex }, {INADDR_ANY}};
+-		setsockopt(mrt_fd.fd, IPPROTO_IP, MRT_DEL_VIF, &ctl, sizeof(ctl));
++		if (!mrib_ipv6_only)
++			setsockopt(mrt_fd.fd, IPPROTO_IP, MRT_DEL_VIF, &ctl, sizeof(ctl));
+ 
+ 		struct mif6ctl ctl6 = {mifid, 0, 1, iface->ifindex, 0};
+ 		setsockopt(mrt6_fd.fd, IPPROTO_IPV6, MRT6_DEL_MIF, &ctl6, sizeof(ctl6));
+ 
+ 		struct ip_mreqn mreq = {{INADDR_ALLIGMPV3RTRS_GROUP}, {INADDR_ANY}, iface->ifindex};
+-		setsockopt(mrt_fd.fd, IPPROTO_IP, IP_DROP_MEMBERSHIP, &mreq, sizeof(mreq));
++		if (!mrib_ipv6_only)
++			if (!mrib_ipv6_only)
++			setsockopt(mrt_fd.fd, IPPROTO_IP, IP_DROP_MEMBERSHIP, &mreq, sizeof(mreq));
+ 
+ 		mreq.imr_multiaddr.s_addr = cpu_to_be32(INADDR_ALLRTRS_GROUP);
+-		setsockopt(mrt_fd.fd, IPPROTO_IP, IP_DROP_MEMBERSHIP, &mreq, sizeof(mreq));
++		if (!mrib_ipv6_only)
++			if (!mrib_ipv6_only)
++			setsockopt(mrt_fd.fd, IPPROTO_IP, IP_DROP_MEMBERSHIP, &mreq, sizeof(mreq));
+ 
+ 		struct ipv6_mreq mreq6 = {MLD2_ALL_MCR_INIT, iface->ifindex};
+ 		setsockopt(mrt6_fd.fd, IPPROTO_IPV6, IPV6_DROP_MEMBERSHIP, &mreq6, sizeof(mreq6));
+ 
+ 		mreq6.ipv6mr_multiaddr.s6_addr[15] = 0x02;
+ 		setsockopt(mrt6_fd.fd, IPPROTO_IPV6, IPV6_DROP_MEMBERSHIP, &mreq6, sizeof(mreq6));
++		iface->ifindex = 0;
+ 	}
+ }
+ 
+--- a/src/mrib.h
++++ b/src/mrib.h
+@@ -63,6 +63,8 @@
+ };
+ 
+ // Register a new user to mrib
++extern bool mrib_ipv6_only;
++
+ int mrib_attach_user(struct mrib_user *user, int ifindex, mrib_cb *cb_newsource);
+ 
+ // Deregister a user from mrib
+--- a/src/omcproxy.c
++++ b/src/omcproxy.c
+@@ -28,6 +28,7 @@
+ 
+ #include "omcproxy.h"
+ #include "proxy.h"
++#include "mrib.h"
+ 
+ enum {
+ 	PROXY_ATTR_SOURCE,
+@@ -115,6 +116,7 @@
+ 			"	scope=<scope>			minimum multicast scope to proxy\n"
+ 			"		[global,organization,site,admin,realm] (default: global)\n"
+ 			"\nOptions:\n"
++			"	-6				MLD only (before proxy arguments)\n"
+ 			"	-v				verbose logging\n"
+ 			"	-h				show this help\n",
+ 	arg);
+@@ -144,6 +147,9 @@
+ 		if (!strcmp(argv[i], "-h")) {
+ 			usage(argv[0]);
+ 			return 1;
++		} else if (i == 1 && !strcmp(argv[i], "-6")) {
++			mrib_ipv6_only = true;
++			continue;
+ 		} else if (!strncmp(argv[i], "-v", 2)) {
+ 			int log_level;
+ 			if ((log_level = atoi(&argv[i][2])) <= 0)
+@@ -181,7 +187,7 @@
+ 		blob_buf_free(&b);
+ 	}
+ 
+-	if (argc < 2) {
++	if (argc < (mrib_ipv6_only ? 3 : 2)) {
+ 		usage(argv[0]);
+ 		start = false;
+ 	}
+@@ -193,5 +199,5 @@
+ 	proxy_flush();
+ 
+ 	uloop_done();
+-	return 0;
+-}
++	return start ? 0 : 1;
++}
+--- a/src/querier.c
++++ b/src/querier.c
+@@ -85,7 +85,7 @@
+ 	omgp_time_t now = omgp_time();
+ 	omgp_time_t next_event = now + 3600 * OMGP_TIME_PER_SECOND;
+ 
+-	if (iface->igmp_next_query <= now) {
++	if (!mrib_ipv6_only && iface->igmp_next_query <= now) {
+ 		// If the other querier is gone, reset interface config
+ 		if (iface->igmp_other_querier) {
+ 			iface->groups.cfg_v4 = iface->cfg;
+@@ -103,7 +103,7 @@
+ 						iface->groups.cfg_v4.query_interval);
+ 	}
+ 
+-	if (iface->igmp_next_query < next_event)
++	if (!mrib_ipv6_only && iface->igmp_next_query < next_event)
+ 		next_event = iface->igmp_next_query;
+ 
+ 	if (iface->mld_next_query <= now) {

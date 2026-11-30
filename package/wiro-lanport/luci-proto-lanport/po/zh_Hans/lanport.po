@@ -1,0 +1,41 @@
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Ethernet port"
+msgstr "网口"
+
+msgid "Physical port"
+msgstr "物理网口"
+
+msgid "Port role"
+msgstr "端口用途"
+
+msgid "<em>Local network</em> keeps the port in the router LAN (br-lan). <em>Optical bridge</em> connects the port directly to an operator VLAN on the fibre, so a router behind this port dials PPPoE itself, like the binding on an operator ONT."
+msgstr "<em>局域网</em>：该口留在本机局域网（br-lan）。<em>光纤桥接</em>：该口直接接到光纤上的运营商 VLAN，接在这个口上的路由器自己拨号，和运营商光猫的端口绑定一样。"
+
+msgid "Local network (router)"
+msgstr "局域网（本机路由）"
+
+msgid "Optical bridge (downstream router dials)"
+msgstr "光纤桥接（下游路由器拨号）"
+
+msgid "Operator VLAN ID"
+msgstr "运营商 VLAN ID"
+
+msgid "VLAN carrying the bridged service, for example 10 for China Unicom Internet. Leave empty when the operator delivers it untagged."
+msgstr "桥接业务所在的 VLAN，例如联通宽带常见为 10。运营商不带 VLAN 时留空。"
+
+msgid "untagged"
+msgstr "不带 VLAN"
+
+msgid "802.1p priority"
+msgstr "802.1p 优先级"
+
+msgid "IPTV set-top box port, managed on the <a href=\"%s\">IPTV</a> page."
+msgstr "IPTV 机顶盒口，在 <a href=\"%s\">IPTV</a> 页面管理。"
+
+msgid "Link aggregation member, managed on the <a href=\"%s\">Link aggregation</a> page."
+msgstr "链路聚合成员，在 <a href=\"%s\">链路聚合</a> 页面管理。"
+
+msgid "To use the port as a WAN line (PPPoE dial-up or an upstream router), switch the protocol above to PPPoE, DHCP client or static address."
+msgstr "要把这个口用作 WAN（PPPoE 拨号或接上游路由器），把上方「协议」切换为 PPPoE、DHCP 客户端或静态地址；也可以在「网络 → 端口与宽带」直接修改。"

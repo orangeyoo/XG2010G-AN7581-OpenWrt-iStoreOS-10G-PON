@@ -1,0 +1,10 @@
+#!/bin/sh
+# rpcd ubus object: luci.xg2010g_pon getStatus -> collector JSON
+case "$1" in
+	list)
+		echo '{ "getStatus": { } }'
+		;;
+	getStatus)
+		/usr/libexec/xg2010g-pon-status
+		;;
+esac

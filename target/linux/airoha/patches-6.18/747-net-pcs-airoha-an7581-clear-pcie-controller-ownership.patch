@@ -1,0 +1,42 @@
+From: Wiro XG2010G port <port@xg2010g.invalid>
+Subject: [PATCH] net: pcs: airoha: take the PCIe lanes back from the PCIe controller
+
+The AN7581 SCU clock driver sets PCIC[7:0] = 3 at probe, handing both
+PCIe SerDes lanes to the PCIe controller even when the PCIe hosts are
+disabled. The PCS only selects the XSI mode in SSTR and never clears
+PCIC, so an Ethernet port on PCIe1 (XG2010G lan2) negotiates on copper
+but its USXGMII host link never comes up. Read on the device:
+PCIC = 0x13008003, SSTR[12:11] = 01.
+
+Clear PCIC[7:0] before selecting XSI, as PonWrt's revision of the PCS
+driver (5026b8e039d3) and the vendor xsgmii_chg() sequence do.
+
+---
+--- a/drivers/net/pcs/airoha/pcs-airoha.h
++++ b/drivers/net/pcs/airoha/pcs-airoha.h
+@@ -21,6 +21,8 @@
+ #define   AIROHA_SCU_WAN_SEL_SGMII		FIELD_PREP_CONST(AIROHA_SCU_WAN_SEL, 0x10)
+ #define   AIROHA_SCU_WAN_SEL_HSGMII		FIELD_PREP_CONST(AIROHA_SCU_WAN_SEL, 0x11)
+ #define   AIROHA_SCU_WAN_SEL_USXGMII		FIELD_PREP_CONST(AIROHA_SCU_WAN_SEL, 0x12)
++#define AIROHA_SCU_PCIC				0x88
++#define   AIROHA_SCU_PCIE_CTRL			GENMASK(7, 0)
+ #define AIROHA_SCU_SSR3				0x94
+ #define   AIROHA_SCU_ETH_XSI_SEL		GENMASK(14, 13)
+ #define   AIROHA_SCU_ETH_XSI_USXGMII		FIELD_PREP_CONST(AIROHA_SCU_ETH_XSI_SEL, 0x1)
+--- a/drivers/net/pcs/airoha/pcs-airoha-common.c
++++ b/drivers/net/pcs/airoha/pcs-airoha-common.c
+@@ -83,6 +83,14 @@
+ {
+ 	u32 xsi_sel;
+ 
++	/*
++	 * The SCU clock driver hands both PCIe lanes to the PCIe controller
++	 * at probe (PCIC[7:0] = 3) even with the PCIe hosts disabled. Take
++	 * the shared two-lane PMA back for the Ethernet PCS before selecting
++	 * XSI, as the vendor xsgmii_chg() sequence does.
++	 */
++	regmap_clear_bits(priv->scu, AIROHA_SCU_PCIC, AIROHA_SCU_PCIE_CTRL);
++
+ 	if (index == 0) {
+ 		switch (interface) {
+ 		case PHY_INTERFACE_MODE_SGMII:

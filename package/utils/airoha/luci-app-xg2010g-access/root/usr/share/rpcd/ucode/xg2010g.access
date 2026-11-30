@@ -1,0 +1,148 @@
+'use strict';
+/* Fixed package/path allowlist. No client supplied filesystem or command API.
+ * Persistence transaction only: never claim a configuration commit is traffic
+ * verification. Kernel/optical hardware remains unverified. */
+import { cursor } from 'uci';
+import { readfile, writefile, mkdir, rmdir, unlink, rename, chmod, stat, glob, access } from 'fs';
+import { plan } from 'xg2010g.access_core';
+import {CONFIG,BACKUP,LOCK,STAGE,PACKAGES,exists,protected_dir,atomic,snapshot,restore,recover} from "xg2010g.access_storage";
+let last={success:true,phase:"idle",hardware_verified:false};
+function fail(message) {return {success:false,error:message};}
+function persistent_cursor() {
+ let ctx=cursor('/etc/config',STAGE,'');
+ for (let pkg in PACKAGES) {
+  let path=CONFIG+pkg;
+  if (!exists(path)) {
+   path=STAGE+'/'+pkg;
+   if (!atomic(path,'')) die('Cannot stage empty persistent package');
+  }
+  /* Absolute loads set libuci has_delta=false: savedir alone does not
+   * remove the default /tmp/.uci delta search path. */
+  if (!ctx.load(path)) die('Cannot load persistent UCI package');
+ }
+ return ctx;
+}
+function capabilities() {
+ let present={}; for (let p in ['lan1','lan2','lan3']) present[p]=exists('/sys/class/net/'+p);
+ function module(name) { return exists('/sys/module/'+name) || length(glob('/lib/modules/*/'+name+'.ko*'))>0; }
+ return { ports:present, bridge:module('bridge'), vlan:module('8021q'),
+  pppoe:exists('/lib/netifd/proto/ppp.sh'), ipv6:exists('/lib/netifd/proto/dhcpv6.sh'),
+  igmpproxy:access('/usr/sbin/igmpproxy','x') && access('/etc/init.d/igmpproxy','x'),
+  proxy_enabled:length(glob("/etc/rc.d/S*igmpproxy"))>0,
+  mroute:exists('/proc/net/ip_mr_vif'), pon:false, multicast_gem:false, loid:false, mode_selection:false,
+  hardware_verified:false, blocked_reason:'未上机: PON optics/calibration and multicast GEM unavailable. Only explicit copper uplinks; no fourth-port claim.' };
+}
+function model(ctx) {
+ let out={network:{},firewall:{},dhcp:{},igmpproxy:{},owned_ports:{},password:'',proxy_nonowned:false};
+ for (let pkg in ['network','firewall','dhcp','igmpproxy'])
+  ctx.foreach(pkg,null,s => { out[pkg][s['.name']]=s; });
+ let settings=ctx.get_all('xg2010g_access','main') || {};
+ if (settings.uplink && ['lan1','lan2','lan3'][index(['lan1','lan2','lan3'],settings.uplink)]==settings.uplink) out.owned_ports[settings.uplink]=true;
+ if (settings.internet_mode=='bridge' && settings.internet_port) out.owned_ports[settings.internet_port]=true;
+ if (settings.iptv_mode && settings.iptv_mode!='off' && settings.iptv_port) out.owned_ports[settings.iptv_port]=true;
+ out.password=out.network.xr_wan?.password || '';
+ for (let id,s in out.igmpproxy) if (s.xr_access!='1') out.proxy_nonowned=true;
+ return out;
+}
+function put(ctx,pkg,id,s) {
+ if (!ctx.set(pkg,id,s['.type'])) return false;
+ for (let key,value in s) if (substr(key,0,1)!='.' && value!='' && !ctx.set(pkg,id,key,value)) return false;
+ return true;
+}
+function store(ctx,desired,before) {
+ for (let pkg in ['network','firewall','dhcp','igmpproxy']) {
+  let ids=[]; ctx.foreach(pkg,null,s => { if (s.xr_access=='1' || (pkg=='igmpproxy' && desired.proxy)) push(ids,s['.name']); });
+  for (let id in ids) if (!ctx.delete(pkg,id)) return false;
+  for (let id,s in desired[pkg]) if (!put(ctx,pkg,id,s)) return false;
+ }
+ if (!ctx.set('network',desired.bridge_id,'ports',desired.remaining)) return false;
+ let settings={'.type':'access'};
+ for (let key,value in desired.config) if (key!='ppp_password') settings[key]=value;
+ if (ctx.get_all("xg2010g_access","main") && !ctx.delete("xg2010g_access","main")) return false;
+ if (!put(ctx,'xg2010g_access','main',settings)) return false;
+ for (let pkg in PACKAGES) {
+  if (readfile(CONFIG+pkg)!=(before[pkg] ?? "")) return false;
+  if (!ctx.commit(pkg) || !chmod(CONFIG+pkg,384)) return false;
+ }
+ return true;
+}
+function safe_settings(ctx) {
+ let s=ctx.get_all('xg2010g_access','main') || {}, out={};
+ for (let key,value in s) if (substr(key,0,1)!='.' && key!='ppp_password') out[key]=value;
+ out.ppp_password='';
+ return {config:out,password_configured:!!ctx.get('network','xr_wan','password')};
+}
+function status() {
+ return {success:true,result:last,capabilities:capabilities(),pending_recovery:exists(BACKUP+'/pending.json'),
+  backup_available:exists(BACKUP+'/previous.json'), persistence_only:true,
+  message:'保存后需受控重启/管理员应用。没有热重载，没有上网/IPTV/光口验证成功声明。'};
+}
+function transaction(request,rollback) {
+ if (!protected_dir(BACKUP) || !protected_dir(STAGE)) return fail('Cannot create protected transaction directories');
+ if (!mkdir(LOCK,448)) return fail('Another access transaction is running; no writes performed');
+ let answer;
+ try {
+  if (!recover()) answer=fail('Interrupted transaction recovery failed; manual recovery required');
+  else if (rollback) {
+   let text=readfile(BACKUP+'/previous.json'), previous;
+   try { previous=text==null?null:json(text); } catch(e) { previous=null; }
+   if (previous==null) answer=fail('No valid last backup');
+   else {
+    let current=snapshot();
+    if (current==null || !atomic(BACKUP+'/pending.json',sprintf('%J',current))) answer=fail('Cannot journal rollback');
+    else if (!restore(previous)) {
+     let ok=restore(current); if (ok) unlink(BACKUP+'/pending.json');
+     answer={success:false,error:'Restore failed',rollback_ok:ok};
+    }
+    else if (!unlink(BACKUP+'/pending.json')) answer={success:false,error:'Restore finalization failed; journal retained'};
+    else answer={success:true,phase:'restored-pending-reboot',pending_reboot:true,hardware_verified:false};
+   }
+  }
+  else {
+   let ctx=persistent_cursor(), source=model(ctx), desired=plan(request.args.values,source,capabilities());
+   if (!desired.success) answer=desired;
+   else {
+    let before=snapshot();
+    if (before==null || !atomic(BACKUP+'/previous.json',sprintf('%J',before)) || !atomic(BACKUP+'/pending.json',sprintf('%J',before))) answer=fail('Cannot persist backup/journal');
+    else {
+     let ok=true;
+     for (let pkg in PACKAGES) if (before[pkg]==null && !atomic(CONFIG+pkg,'')) ok=false;
+     /* A fresh isolated cursor never consumes another session UCI deltas. */
+     ctx=persistent_cursor();
+     if (ok) ok=store(ctx,desired,before);
+     if (ok) {
+      let fresh=persistent_cursor();
+      ok=sprintf('%J',fresh.get('network',desired.bridge_id,'ports'))==sprintf('%J',desired.remaining);
+      for (let pkg in PACKAGES) if (!chmod(CONFIG+pkg,384)) ok=false;
+      for (let pkg in ['network','firewall','dhcp','igmpproxy']) for (let id,s in desired[pkg]) {
+       let actual=fresh.get_all(pkg,id);
+       for (let key,value in s) if (key!='.type' && value!='' && sprintf('%J',actual?.[key])!=sprintf('%J',value)) ok=false;
+      }
+     }
+     if (!ok) {
+      let restored=restore(before); if (restored) unlink(BACKUP+'/pending.json');
+      answer={success:false,error:'Persistent UCI transaction failed; see rollback result',rollback_ok:restored,phase:restored?'rolled-back':'rollback-failed'};
+     }
+     else if (!unlink(BACKUP+'/pending.json')) {
+      let restored=restore(before); answer={success:false,error:'Transaction finalization failed',rollback_ok:restored};
+     }
+     else answer={success:true,phase:'saved-pending-reboot',pending_reboot:true,hardware_verified:false};
+    }
+   }
+  }
+ } catch(e) {
+  let restored=recover(); answer={success:false,error:'Configuration transaction exception (credentials suppressed)',rollback_ok:restored};
+ }
+ rmdir(LOCK);last=answer; return answer;
+}
+return { 'xg2010g.access': {
+ status:{call:status},
+ settings:{call:function() { if (!protected_dir(STAGE)) return fail("Cannot prepare isolated UCI cursor"); let ctx=persistent_cursor(); let out=safe_settings(ctx);out.success=true;return out; }},
+ validate:{args:{values:{}},call:function(request) {
+  if (!protected_dir(STAGE)) return fail("Cannot prepare isolated UCI cursor");
+  let desired=plan(request.args.values,model(persistent_cursor()),capabilities());
+  return desired.success ? {success:true,phase:'validated',hardware_verified:false,persistence_only:true} : desired;
+ }},
+ save:{args:{values:{}},call:function(request) {return transaction(request,false);}},
+ rollback:{call:function(request) {return transaction(request,true);}}
+} };

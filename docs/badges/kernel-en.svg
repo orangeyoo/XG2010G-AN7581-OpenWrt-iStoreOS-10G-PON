@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="186" height="20" role="img" aria-label="kernel: 6.18 · PPE offload">
+  <title>kernel: 6.18 · PPE offload</title>
+  <g shape-rendering="crispEdges">
+    <rect width="50" height="20" fill="#555"/>
+    <rect x="50" width="136" height="20" fill="#97ca00"/>
+  </g>
+  <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" text-rendering="geometricPrecision" font-size="110">
+    <text transform="scale(.1)" x="250.0" y="150" textLength="400">kernel</text>
+    <text transform="scale(.1)" x="1180.0" y="150" textLength="1260">6.18 · PPE offload</text>
+  </g>
+</svg>

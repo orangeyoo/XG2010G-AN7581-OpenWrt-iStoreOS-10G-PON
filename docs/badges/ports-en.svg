@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="181" height="20" role="img" aria-label="Ports: 2×10G + 2.5G + 1G">
+  <title>Ports: 2×10G + 2.5G + 1G</title>
+  <g shape-rendering="crispEdges">
+    <rect width="44" height="20" fill="#555"/>
+    <rect x="44" width="137" height="20" fill="#9C27B0"/>
+  </g>
+  <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" text-rendering="geometricPrecision" font-size="110">
+    <text transform="scale(.1)" x="220.0" y="150" textLength="340">Ports</text>
+    <text transform="scale(.1)" x="1125.0" y="150" textLength="1270">2×10G + 2.5G + 1G</text>
+  </g>
+</svg>

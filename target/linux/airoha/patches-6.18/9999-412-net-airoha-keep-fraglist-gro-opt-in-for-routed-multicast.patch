@@ -1,0 +1,25 @@
+From: ming <297782506+yveming@users.noreply.github.com>
+Subject: kernel: airoha: keep fraglist GRO opt-in for routed IPv4 multicast
+
+Keep plain GRO on but make fraglist GRO opt-in. The IPv4 multicast
+forwarder can drop GRO batches larger than the egress MTU before GSO.
+
+Upstream: https://github.com/pbs05/ponwrt/commit/7ed681ac1c401632f38259a58583491897ae0fd6
+Ported by Wiro from the upstream commit to Linux 6.18.53.
+Signed-off-by: ming <297782506+yveming@users.noreply.github.com>
+---
+--- a/include/linux/netdev_features.h
++++ b/include/linux/netdev_features.h
+@@ -237,10 +237,10 @@
+ #define NETIF_F_UPPER_DISABLES	NETIF_F_LRO
+ 
+ /* changeable features with no special hardware requirements */
+-#define NETIF_F_SOFT_FEATURES	(NETIF_F_GSO | NETIF_F_GRO | NETIF_F_GRO_FRAGLIST)
++#define NETIF_F_SOFT_FEATURES	(NETIF_F_GSO | NETIF_F_GRO)
+ 
+ /* Changeable features with no special hardware requirements that defaults to off. */
+-#define NETIF_F_SOFT_FEATURES_OFF	(NETIF_F_GRO_UDP_FWD)
++#define NETIF_F_SOFT_FEATURES_OFF	(NETIF_F_GRO_FRAGLIST | NETIF_F_GRO_UDP_FWD)
+ 
+ #define NETIF_F_VLAN_FEATURES	(NETIF_F_HW_VLAN_CTAG_FILTER | \
+ 				 NETIF_F_HW_VLAN_CTAG_RX | \

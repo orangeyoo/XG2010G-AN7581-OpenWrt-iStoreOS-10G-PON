@@ -1,0 +1,55 @@
+#!/bin/sh
+# Give each XG2010G copper port its own lanport interface (Network >
+# Interfaces shows lan1..lan4 next to wan). Existing interfaces are kept.
+
+[ "$(cat /tmp/sysinfo/board_name 2>/dev/null)" = 'wiro,xg2010g' ] || exit 0
+
+. /lib/functions.sh
+
+BRIDGE_OF=
+find_bridge() {
+	local sid="$1" port="$2" type name ports
+	config_get type "$sid" type
+	[ "$type" = bridge ] || return 0
+	config_get name "$sid" name
+	config_get ports "$sid" ports
+	case " $ports " in *" $port "*) BRIDGE_OF="$name" ;; esac
+}
+
+config_load network
+for port in lan1 lan2 lan3 lan4; do
+	[ -n "$(uci -q get network.$port)" ] && continue
+	BRIDGE_OF=
+	config_foreach find_bridge device "$port"
+	uci set network.$port=interface
+	uci set network.$port.proto='lanport'
+	uci set network.$port.port="$port"
+	case "$BRIDGE_OF" in
+	''|br-lan)
+		uci set network.$port.role='lan'
+		uci set network.$port.device="$port"
+		;;
+	*)
+		# A port already bridged with the optical VLAN keeps that role.
+		vid=$(uci show network | sed -n "s/^network\.[^.]*\.ports=.*'pon0\.\([0-9]*\)'.*'$port'.*/\1/p; s/^network\.[^.]*\.ports=.*'$port'.*'pon0\.\([0-9]*\)'.*/\1/p" | head -1)
+		uci set network.$port.role='bridge'
+		[ -n "$vid" ] && uci set network.$port.vlan="$vid"
+		uci set network.$port.device="$BRIDGE_OF"
+		;;
+	esac
+done
+
+# A bare proto-none interface on a PON bridge is superseded by the port's own
+# lanport interface, which now brings that bridge up.
+for sid in $(uci show network | sed -n "s/^network\.\([^.]*\)=interface$/\1/p"); do
+	case "$sid" in lan1|lan2|lan3|lan4) continue ;; esac
+	[ "$(uci -q get network.$sid.proto)" = none ] || continue
+	dev=$(uci -q get network.$sid.device)
+	for port in lan1 lan2 lan3 lan4; do
+		[ "$(uci -q get network.$port.device)" = "$dev" ] && [ "$dev" != "$port" ] &&
+			{ uci delete network.$sid; break; }
+	done
+done
+
+uci commit network
+exit 0

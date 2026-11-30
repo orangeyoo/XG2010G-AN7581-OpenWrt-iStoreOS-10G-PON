@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="173" height="20" role="img" aria-label="网口: 2×10G + 2.5G + 1G">
+  <title>网口: 2×10G + 2.5G + 1G</title>
+  <g shape-rendering="crispEdges">
+    <rect width="36" height="20" fill="#555"/>
+    <rect x="36" width="137" height="20" fill="#9C27B0"/>
+  </g>
+  <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" text-rendering="geometricPrecision" font-size="110">
+    <text transform="scale(.1)" x="180.0" y="150" textLength="260">网口</text>
+    <text transform="scale(.1)" x="1045.0" y="150" textLength="1270">2×10G + 2.5G + 1G</text>
+  </g>
+</svg>

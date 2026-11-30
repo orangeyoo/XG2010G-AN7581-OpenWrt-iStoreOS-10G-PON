@@ -1,0 +1,80 @@
+From: Orangeyoo@50848 <orangeyoo@50848>
+Subject: [PATCH] net: pcs: airoha: hold USXGMII global reset 80ms and skip on same speed
+
+The global digital reset in an7581_pcs_phya_link_up() asserts
+XFI_RXPCS_RST_N, wiping the latched USXGMII AN word (lpa=0). Holding
+reset for only 100-200us is below the RTL8261N SerDes loss-of-link
+threshold (measured between 20ms and 35ms), so the PHY never re-sends
+its USXGMII AN word and lan1 drops down within 1s and stays stuck.
+
+1. Skip the global reset when the negotiated speed is unchanged (cable
+   replug / same-speed relink), avoiding unnecessary link disruption.
+2. When a speed change requires the global reset so RX reconfigures,
+   hold reset for msleep(80) so the peer PHY reliably detects SerDes
+   link loss and re-runs USXGMII AN (verified 40/40 consecutive resets
+   across 1G<->10G speed changes and same-speed renegotiations).
+---
+--- a/drivers/net/pcs/airoha/pcs-airoha.h
++++ b/drivers/net/pcs/airoha/pcs-airoha.h
+@@ -1670,6 +1670,9 @@
+ 
+ 	bool manual_rx_calib;
+ 	bool needs_full_init[2];
++	/* last link_up speed per port; the global reset is only needed on a change */
++	u32 link_speed[2];
++	bool speed_changed[2];
+ 	bool pon_impedance_valid;
+ 	u8 pon_tx_term_sel;
+ 	u8 pon_rx_term_sel;
+--- a/drivers/net/pcs/airoha/pcs-airoha-common.c
++++ b/drivers/net/pcs/airoha/pcs-airoha-common.c
+@@ -762,6 +762,7 @@
+ 		if (ret)
+ 			return ret;
+ 		priv->needs_full_init[index] = true;
++		priv->link_speed[index] = 0;
+ 	}
+ 
+ 	/* Set final configuration for various modes */
+@@ -1136,6 +1137,9 @@
+ 		}
+ 	}
+ 
++	priv->speed_changed[port->index] = priv->link_speed[port->index] != speed;
++	priv->link_speed[port->index] = speed;
++
+ 	if (data->link_up)
+ 		data->link_up(priv, port->index);
+ 
+--- a/drivers/net/pcs/airoha/pcs-an7581.c
++++ b/drivers/net/pcs/airoha/pcs-an7581.c
+@@ -3506,6 +3506,16 @@
+ 			return;
+ 		}
+ 
++		/* A same-speed relink keeps the partner sending its AN word; a global
++		 * reset would wipe the word the PCS already latched and the link then
++		 * drops again and stays down. Only a speed change needs the RX path
++		 * reconfigured.
++		 */
++		if (!priv->speed_changed[index]) {
++			dev_dbg(priv->dev, "link_up: same speed, skipping global reset\n");
++			return;
++		}
++
+ 		dev_dbg(priv->dev, "link_up: performing global digital reset\n");
+ 		an7581_pcs_cdr_reset(priv, index, priv->interface, false);
+ 
+@@ -3513,7 +3523,11 @@
+ 		regmap_update_bits(pcs_pma, AIROHA_PCS_PMA_SW_RST_SET,
+ 				   rst_mask, AIROHA_PCS_PMA_SW_REF_RST_N);
+ 
+-		usleep_range(100, 200);
++		/* Hold reset long enough (>35ms) for the peer PHY (RTL8261N)
++		 * SerDes to detect link loss and re-run USXGMII in-band AN
++		 * once reset is released; 100-200us left AN stuck with lpa=0.
++		 */
++		msleep(80);
+ 
+ 		/* Deassert global reset */
+ 		regmap_set_bits(pcs_pma, AIROHA_PCS_PMA_SW_RST_SET,

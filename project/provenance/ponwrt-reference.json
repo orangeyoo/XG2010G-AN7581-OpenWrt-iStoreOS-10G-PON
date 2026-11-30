@@ -1,0 +1,30 @@
+{
+  "references": [
+    {
+      "repository": "https://github.com/pbs05/openwrt-pon-drivers",
+      "commit": "47ad31349807099cf84c8ca9fb1a3f10120ef9ee",
+      "vendored": "package/airoha-pon/openwrt-pon-drivers (airoha-xpon, airoha-pon-frontends incl. EN7572 A60993 firmware)",
+      "license": "GPL-2.0-only"
+    },
+    {
+      "repository": "https://github.com/pbs05/openwrt-pon-userspace",
+      "commit": "a903fcc80f4b89f9b9e59a02d3ba1fc5550819a5",
+      "vendored": "package/airoha-pon/openwrt-pon-userspace (airoha-ponctl, airoha-pon-daemons, airoha-pon-debug, luci-app-pon, luci-app-iptv)",
+      "local_changes": "Rust packages build with --offline; airoha-pon-daemons uses sha256-verified vendored crates.",
+      "license": "GPL-2.0-only (daemons, ponctl, debug); Apache-2.0 (LuCI apps)"
+    },
+    {
+      "repository": "https://github.com/pbs05/ponwrt",
+      "commit": "f6977f2947eb355b106470354feae3d14868fbdd",
+      "ported": {
+        "target/linux/airoha/patches-6.18/608-net-pcs-airoha-add-AN7581-PON-line-modes.patch": "9999-420",
+        "target/linux/airoha/patches-6.18/922-net-airoha-add-AN7581-PON-data-and-control-paths.patch": "9999-421",
+        "target/linux/airoha/patches-6.18/925-net-airoha-add-PON-PPE-offload-metadata.patch": "9999-422",
+        "target/linux/airoha/patches-6.18/980-revert-fraglist-gro-by-default.patch": "9999-412"
+      },
+      "dts": "target/linux/airoha/dts/an7581-gemtek-xg2010g.dts PON nodes and an7581.dtsi xpon_mac node",
+      "license": "GPL-2.0-only"
+    }
+  ],
+  "implementation": "The Wiro XG2010G PON/IPTV stack is the pbs05 PonWrt stack; the kernel patches are hand-ported onto the k1710 airoha Ethernet driver."
+}

@@ -1,0 +1,43 @@
+#!/bin/sh
+# Wiro iStore first-boot LuCI branding defaults (XG2010G).
+# Authored-by: Orangeyoo@50848
+# Deliberately small: board network/LED/hostname defaults are owned by
+# target/linux/airoha base-files; this only fixes UI language and theme.
+
+board_name="$(cat /tmp/sysinfo/board_name 2>/dev/null)"
+case "$board_name" in
+	wiro,xg2010g) ;;
+	*) exit 0 ;;
+esac
+
+uci -q set luci.main.lang='zh_cn'
+uci -q set luci.main.wiro_origin='T3JhbmdleW9vQDUwODQ4'
+
+# luci-theme-argon's own 30_luci-theme-argon default only registers the
+# theme on first install; select it here and keep it across sysupgrades.
+uci -q set luci.themes.Argon='/luci-static/argon'
+media="$(uci -q get luci.main.mediaurlbase 2>/dev/null || true)"
+case "$media" in
+	/luci-static/argon) ;;
+	# Only set the default when nothing (or something unusable) is set;
+	# a working owner choice survives keep-settings upgrades.
+	*)
+		if [ -z "$media" ] || [ ! -f "/usr/share/ucode/luci/template/themes/${media#/luci-static/}/sysauth.ut" ]; then
+			uci -q set luci.main.mediaurlbase='/luci-static/argon'
+		fi
+		;;
+esac
+
+uci -q commit luci
+
+# The Argon login template fetches the Bing wallpaper synchronously; without
+# a working uplink every login page waits for that fetch. Default to the local
+# backgrounds once, so a later owner choice of an online wallpaper survives.
+if [ -f /etc/config/argon ] && [ "$(uci -q get argon.@global[0].wiro_wallpaper_default)" != 1 ]; then
+	[ "$(uci -q get argon.@global[0].online_wallpaper)" = bing ] &&
+		uci -q set argon.@global[0].online_wallpaper='none'
+	uci -q set argon.@global[0].wiro_wallpaper_default='1'
+	uci -q commit argon
+fi
+
+exit 0

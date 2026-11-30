@@ -1,0 +1,23 @@
+Subject: [PATCH] pinctrl: airoha: leave AN7581 PON TX_DISABLE under GPIO control
+
+The XG2010G stock PHY sets GPIO_PON_MODE while controlling TX_DISABLE
+through GPIO38 (LED_PHY_TX_POWER_DISABLE in the vendor LED table).
+Claiming pin 51 in the PON group conflicts with the PHY's GPIO request
+on a strict pin controller. Exclude it from PON pin ownership without
+changing the hardware mode bit, any other pad, or strict ownership.
+
+--- a/drivers/pinctrl/airoha/pinctrl-airoha.c
++++ b/drivers/pinctrl/airoha/pinctrl-airoha.c
+@@ -499,7 +499,11 @@
+ 	PINCTRL_PIN(62, "pcie_reset2"),
+ };
+ 
+-static const int en7581_pon_pins[] = { 49, 50, 51, 52, 53, 54 };
++/*
++ * GPIO38 (pin 51) remains a software-controlled TX_DISABLE output with
++ * PON_MODE set. It is not owned by the PON mux group.
++ */
++static const int en7581_pon_pins[] = { 49, 50, 52, 53, 54 };
+ static const int en7581_pon_tod_1pps_pins[] = { 46 };
+ static const int en7581_gsw_tod_1pps_pins[] = { 46 };
+ static const int en7581_sipo_pins[] = { 16, 17 };

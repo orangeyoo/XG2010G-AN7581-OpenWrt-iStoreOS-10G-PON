@@ -1,0 +1,35 @@
+
+--- a/net/wireless/nl80211.c
++++ b/net/wireless/nl80211.c
+@@ -4233,7 +4233,7 @@
+ 				   int radio_idx)
+ {
+ 	u32 rts_threshold = 0, old_rts, changed = 0;
+-	int result;
++	int result = 0;
+ 
+ 	if (!rdev->ops->set_wiphy_params)
+ 		return -EOPNOTSUPP;
+@@ -4244,13 +4244,15 @@
+ 		changed |= WIPHY_PARAM_RTS_THRESHOLD;
+ 	}
+ 
+-	old_rts = rdev->wiphy.radio_cfg[radio_idx].rts_threshold;
+-
+-	rdev->wiphy.radio_cfg[radio_idx].rts_threshold = rts_threshold;
+-
+-	result = rdev_set_wiphy_params(rdev, radio_idx, changed);
+-	if (result)
+-		rdev->wiphy.radio_cfg[radio_idx].rts_threshold = old_rts;
++	if (changed) {
++		old_rts = rdev->wiphy.radio_cfg[radio_idx].rts_threshold;
++		if (changed & WIPHY_PARAM_RTS_THRESHOLD)
++			rdev->wiphy.radio_cfg[radio_idx].rts_threshold = rts_threshold;
++
++		result = rdev_set_wiphy_params(rdev, radio_idx, changed);
++		if (result)
++			rdev->wiphy.radio_cfg[radio_idx].rts_threshold = old_rts;
++	}
+ 
+ 	return 0;
+ }

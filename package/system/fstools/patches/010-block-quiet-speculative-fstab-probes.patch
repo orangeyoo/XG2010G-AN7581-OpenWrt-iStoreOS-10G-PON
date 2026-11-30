@@ -1,0 +1,48 @@
+--- a/block.c
++++ b/block.c
+@@ -420,7 +420,8 @@
+ {
+ }
+ 
+-static struct uci_package * config_try_load(struct uci_context *ctx, char *path)
++static struct uci_package * config_try_load(struct uci_context *ctx,
++					    char *path, bool quiet)
+ {
+ 	char *file = basename(path);
+ 	char *dir = dirname(path);
+@@ -432,7 +433,13 @@
+ 
+ 	if (uci_load(ctx, file, &pkg)) {
+ 		uci_get_errorstr(ctx, &err, file);
+-		ULOG_ERR("unable to load configuration (%s)\n", err);
++		/* Probing the not-yet-mounted overlay is part of the normal
++		 * boot transition (mount_root has not run yet); the
++		 * "attempting to load" line above already documents the
++		 * probe, and only the final fallback failing is a real
++		 * configuration error. */
++		if (!quiet)
++			ULOG_ERR("unable to load configuration (%s)\n", err);
+ 
+ 		free(err);
+ 		return NULL;
+@@ -452,17 +459,17 @@
+ 
+ 	if (cfg) {
+ 		snprintf(path, sizeof(path), "%s/upper/etc/config/fstab", cfg);
+-		pkg = config_try_load(ctx, path);
++		pkg = config_try_load(ctx, path, true);
+ 
+ 		if (!pkg) {
+ 			snprintf(path, sizeof(path), "%s/etc/config/fstab", cfg);
+-			pkg = config_try_load(ctx, path);
++			pkg = config_try_load(ctx, path, true);
+ 		}
+ 	}
+ 
+ 	if (!pkg) {
+ 		snprintf(path, sizeof(path), "/etc/config/fstab");
+-		pkg = config_try_load(ctx, path);
++		pkg = config_try_load(ctx, path, false);
+ 	}
+ 
+ 	if (!pkg) {

@@ -1,0 +1,52 @@
+{
+	"admin/network/broadband": {
+		"title": "端口与宽带",
+		"order": 12,
+		"action": {
+			"type": "firstchild"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-wiro-net"
+			]
+		}
+	},
+	"admin/network/broadband/overview": {
+		"title": "总览",
+		"order": 10,
+		"action": {
+			"type": "view",
+			"path": "broadband/overview"
+		}
+	},
+	"admin/network/broadband/multiwan": {
+		"title": "多宽带叠加",
+		"order": 20,
+		"action": {
+			"type": "view",
+			"path": "broadband/multiwan"
+		}
+	},
+	"admin/network/broadband/multidial": {
+		"title": "单线多拨",
+		"order": 30,
+		"action": {
+			"type": "view",
+			"path": "broadband/multidial"
+		}
+	},
+	"admin/network/broadband/lag": {
+		"title": "链路聚合",
+		"order": 40,
+		"action": {
+			"type": "view",
+			"path": "broadband/lag"
+		}
+	},
+	"admin/network/interfaceconfig": {
+		"action": {
+			"type": "alias",
+			"path": "admin/network/broadband/overview"
+		}
+	}
+}

@@ -1,0 +1,133 @@
+--- a/iwinfo_nl80211.c
++++ b/iwinfo_nl80211.c
+@@ -1508,13 +1508,65 @@
+ 	return NL_SKIP;
+ }
+ 
++struct nl80211_frequency_result {
++	int frequency;
++	int mlo_unavailable;
++};
++
++struct nl80211_txpower_result {
++	int txpower;
++	int found;
++};
++
++/* Return a scalar MLO attribute only when every reported link has the
++ * attribute and all links agree. iwinfo exposes one value, not per-link data.
++ */
++static int nl80211_mlo_consensus(struct nlattr *links, int attr_id,
++                                 unsigned int *value)
++{
++	struct nlattr *link;
++	int rem, n_links = 0, n_values = 0;
++	unsigned int first = 0, current;
++	struct nlattr *linktb[NL80211_ATTR_MAX + 1];
++
++	nla_for_each_nested(link, links, rem)
++	{
++		n_links++;
++		if (nla_parse_nested(linktb, NL80211_ATTR_MAX, link, NULL) < 0)
++			return -1;
++		if (!linktb[attr_id])
++			continue;
++
++		current = nla_get_u32(linktb[attr_id]);
++		if (n_values && current != first)
++			return -1;
++		first = current;
++		n_values++;
++	}
++
++	if (!n_links || n_values != n_links)
++		return -1;
++
++	*value = first;
++	return 0;
++}
++
+ static int nl80211_get_frequency_info_cb(struct nl_msg *msg, void *arg)
+ {
+-	int *freq = arg;
++	struct nl80211_frequency_result *result = arg;
+ 	struct nlattr **tb = nl80211_parse(msg);
++	unsigned int frequency;
+ 
+ 	if (tb[NL80211_ATTR_WIPHY_FREQ])
+-		*freq = nla_get_u32(tb[NL80211_ATTR_WIPHY_FREQ]);
++		result->frequency = nla_get_u32(tb[NL80211_ATTR_WIPHY_FREQ]);
++	else if (tb[NL80211_ATTR_MLO_LINKS])
++	{
++		if (!nl80211_mlo_consensus(tb[NL80211_ATTR_MLO_LINKS],
++		                           NL80211_ATTR_WIPHY_FREQ, &frequency))
++			result->frequency = frequency;
++		else
++			result->mlo_unavailable = 1;
++	}
+ 
+ 	return NL_SKIP;
+ }
+@@ -1522,13 +1574,18 @@
+ static int nl80211_get_frequency(const char *ifname, int *buf)
+ {
+ 	char *res, channel[4] = { 0 }, hwmode[3] = { 0 }, opclass[4] = { 0 };
++	struct nl80211_frequency_result result = { 0 };
+ 
+ 	/* try to find frequency from interface info */
+ 	res = nl80211_phy2ifname(ifname);
+ 	*buf = 0;
+ 
+ 	nl80211_request(res ? res : ifname, NL80211_CMD_GET_INTERFACE, 0,
+-	                nl80211_get_frequency_info_cb, buf);
++	                nl80211_get_frequency_info_cb, &result);
++	*buf = result.frequency;
++	/* A partial or conflicting MLO list cannot be represented as one channel. */
++	if (result.mlo_unavailable)
++		return -1;
+ 
+ 	/* failed, try to find frequency from hostapd info */
+ 	if ((*buf == 0) &&
+@@ -1636,11 +1693,22 @@
+ 
+ static int nl80211_get_txpower_cb(struct nl_msg *msg, void *arg)
+ {
+-	int *buf = arg;
++	struct nl80211_txpower_result *result = arg;
+ 	struct nlattr **tb = nl80211_parse(msg);
++	unsigned int txpower;
+ 
+ 	if (tb[NL80211_ATTR_WIPHY_TX_POWER_LEVEL])
+-		*buf = iwinfo_mbm2dbm(nla_get_u32(tb[NL80211_ATTR_WIPHY_TX_POWER_LEVEL]));
++	{
++		result->txpower = iwinfo_mbm2dbm(nla_get_u32(tb[NL80211_ATTR_WIPHY_TX_POWER_LEVEL]));
++		result->found = 1;
++	}
++	else if (tb[NL80211_ATTR_MLO_LINKS] &&
++	         !nl80211_mlo_consensus(tb[NL80211_ATTR_MLO_LINKS],
++	                                NL80211_ATTR_WIPHY_TX_POWER_LEVEL, &txpower))
++	{
++		result->txpower = iwinfo_mbm2dbm(txpower);
++		result->found = 1;
++	}
+ 
+ 	return NL_SKIP;
+ }
+@@ -1648,14 +1716,16 @@
+ static int nl80211_get_txpower(const char *ifname, int *buf)
+ {
+ 	char *res;
++	struct nl80211_txpower_result result = { 0 };
+ 
+ 	res = nl80211_phy2ifname(ifname);
+ 	*buf = 0;
+ 
+ 	if (nl80211_request(res ? res : ifname, NL80211_CMD_GET_INTERFACE, 0,
+-	                    nl80211_get_txpower_cb, buf))
++	                    nl80211_get_txpower_cb, &result) || !result.found)
+ 		return -1;
+ 
++	*buf = result.txpower;
+ 	return 0;
+ }
+ 

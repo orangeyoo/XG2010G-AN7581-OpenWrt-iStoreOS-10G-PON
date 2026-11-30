@@ -1,0 +1,34 @@
+From: Orangeyoo@50848 <orangeyoo@50848>
+Subject: [PATCH] net: airoha: clear the MIB of each serdes port after reading
+
+GDM3/GDM4 select the per-port MIB with FE_GDM_MIB_CFG before reading.
+The MIB clear only resets the currently selected port, so with lan1 and
+lan3 on GDM4 the lan1 counters were never cleared and were added again
+on every read (idle lan1 grew by ~50M packets/s). Clear after each read.
+---
+--- a/drivers/net/ethernet/airoha/airoha_eth.c
++++ b/drivers/net/ethernet/airoha/airoha_eth.c
+@@ -2801,13 +2801,17 @@
+ 	spin_lock(&port->lock);
+ 
+ 	for (i = 0; i < ARRAY_SIZE(port->devs); i++) {
+-		if (port->devs[i])
+-			airoha_dev_get_hw_stats(port->devs[i]);
+-	}
++		if (!port->devs[i])
++			continue;
+ 
+-	/* Reset MIB counters */
+-	airoha_fe_set(dev->eth, REG_FE_GDM_MIB_CLEAR(port->id),
+-		      FE_GDM_MIB_RX_CLEAR_MASK | FE_GDM_MIB_TX_CLEAR_MASK);
++		airoha_dev_get_hw_stats(port->devs[i]);
++		/* Reset MIB counters. The clear only hits the MIB selected
++		 * for this device on GDMs with multiple ports attached.
++		 */
++		airoha_fe_set(dev->eth, REG_FE_GDM_MIB_CLEAR(port->id),
++			      FE_GDM_MIB_RX_CLEAR_MASK |
++			      FE_GDM_MIB_TX_CLEAR_MASK);
++	}
+ 
+ 	spin_unlock(&port->lock);
+ }

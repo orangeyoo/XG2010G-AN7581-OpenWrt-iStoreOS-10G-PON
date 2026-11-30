@@ -1,0 +1,14 @@
+# Architecture-neutral OpenWrt target overrides.
+# Replaces the Route-B generated arm64/compiler .config snapshot.
+# Platform/SoC selections remain in each subtarget config-6.18; generic
+# OpenWrt networking/storage defaults must not be overridden by that snapshot.
+CONFIG_BRIDGE=y
+CONFIG_BRIDGE_IGMP_SNOOPING=y
+CONFIG_BRIDGE_VLAN_FILTERING=y
+CONFIG_IP_MULTICAST=y
+CONFIG_VLAN_8021Q=y
+
+# Retain the pre-Route-B register-diagnostic policy; no hardware access here.
+CONFIG_DEVMEM=y
+# CONFIG_IO_STRICT_DEVMEM is not set
+# CONFIG_STRICT_DEVMEM is not set

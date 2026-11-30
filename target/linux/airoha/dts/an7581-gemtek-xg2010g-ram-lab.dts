@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: GPL-2.0-only OR MIT
+// RAM-only lab recovery: no NAND driver binding, UBI attach or rootdisk.
+#include "an7581-gemtek-xg2010g-ubi.dts"
+
+/ {
+	model = "Gemtek XG2010G (RAM-only lab recovery)";
+	compatible = "gemtek,xg2010g-ram-lab", "gemtek,xg2010g-ubi",
+		     "airoha,an7581", "airoha,en7581";
+
+	chosen {
+		/delete-property/ rootdisk;
+		bootargs = "console=ttyS0,115200n8 earlycon rdinit=/sbin/init";
+	};
+};
+
+&spi_nand {
+	status = "disabled";
+	/delete-node/ partitions;
+};

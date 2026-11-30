@@ -1,0 +1,31 @@
+# XG2010G recovery-only configuration fragment.
+# Applied by project/scripts/recovery-source.py on top of the locked
+# an7581_gemtek_xg2010g_defconfig; the stock defconfig itself is never
+# modified. Policy: the recovery environment never attaches UBI from boot,
+# keeps only read-only MTD backup, and leaves the dedicated physical
+# interface disabled.
+CONFIG_XG2010G_RECOVERY=y
+# No UBI environment and no UBI attach/write select chain (drops MTD_UBI,
+# UBI_BLOCK, CMD_UBI, CMD_UBI_RENAME, ENV_IS_IN_UBI, ENV_REDUNDANT).
+# CONFIG_AIROHA_UBI_ENV is not set
+CONFIG_ENV_IS_NOWHERE=y
+# CONFIG_ENV_IS_IN_UBI is not set
+# CONFIG_ENV_IS_IN_MTD is not set
+# CONFIG_MTD_UBI is not set
+# CONFIG_CMD_UBI is not set
+# CONFIG_CMD_UBI_RENAME is not set
+# MTD core stays available for read-only backup via the C API.
+CONFIG_MTD=y
+CONFIG_DM_MTD=y
+# No UBI boot menu and no keyed autoboot interrupt: boot straight into
+# bootcmd (HTTP recovery, see the recovery env in the recovery patch).
+# CONFIG_CMD_BOOTMENU is not set
+# CONFIG_AUTOBOOT_MENU_SHOW is not set
+# CONFIG_AUTOBOOT_KEYED is not set
+CONFIG_BOOTDELAY=-2
+# No CLI mtd command (generic write/erase path over serial console).
+# CONFIG_CMD_MTD is not set
+# RAM-only environment may still be adjusted at runtime (no persistence).
+CONFIG_ENV_OVERWRITE=y
+# Physical interface opt-in stays absent: xr_restore_open/begin refuse.
+# CONFIG_XR_RESTORE_OFFLINE_EXPERIMENT is not set

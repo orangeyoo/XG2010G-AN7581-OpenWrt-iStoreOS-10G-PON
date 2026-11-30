@@ -1,0 +1,45 @@
+# Wiro XG2010G: userspace fallback for DT interface naming.
+#
+# Primary path: the airoha_eth driver renames each GDM port itself from
+# the openwrt,netdev-name DT property, and the GSW lan4 port is named by
+# its label. This hook only catches an interface that appears early under
+# a temporary name (or is renamed by the driver after preinit hooks of
+# other services have run once), so logs, board.json and LuCI keep seeing
+# the stable panel names lan1..lan4.
+#
+# Runs only on Wiro boards; never touches interfaces without a DT hint.
+
+wiro_apply_netdev_names() {
+	local sysdir dev dtname
+
+	case "$(cat /tmp/sysinfo/board_name 2>/dev/null)" in
+		wiro,xg2010g) ;;
+		*) return 0 ;;
+	esac
+
+	for sysdir in /sys/class/net/*; do
+		dev="${sysdir##*/}"
+		dtname=""
+
+		# GDM ports carry openwrt,netdev-name; the GSW user port carries
+		# the DSA label. Either is an authoritative panel name.
+		if [ -r "$sysdir/of_node/openwrt,netdev-name" ]; then
+			dtname="$(cat "$sysdir/of_node/openwrt,netdev-name")"
+		elif [ -r "$sysdir/of_node/label" ]; then
+			dtname="$(cat "$sysdir/of_node/label")"
+		fi
+		[ -n "$dtname" ] || continue
+
+		# Never rename onto an interface that already exists.
+		[ -e "/sys/class/net/$dtname" ] && continue
+
+		if [ "$dev" != "$dtname" ]; then
+			ip link set "$dev" name "$dtname" 2>/dev/null \
+				|| logger -t wiro-netdev "could not rename $dev to $dtname"
+		fi
+	done
+
+	return 0
+}
+
+boot_hook_add preinit_main wiro_apply_netdev_names

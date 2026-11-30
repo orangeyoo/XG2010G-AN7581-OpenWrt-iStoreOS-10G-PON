@@ -1,0 +1,15 @@
+XR1710G restore: regen of 029-13-v6.19-spi-airoha-buffer-must-be-0xff-ed-before-writing.patch (removed as 'absorbed' by B3; kallsyms proved divergence). Zero-fuzz regen vs actual tree delta.
+--- a/drivers/spi/spi-airoha-snfi.c
++++ b/drivers/spi/spi-airoha-snfi.c
+@@ -753,7 +753,11 @@
+ 	if (err < 0)
+ 		return err;
+ 
++	if (offs > 0)
++		memset(txrx_buf, 0xff, offs);
+ 	memcpy(txrx_buf + offs, buf, len);
++	if (bytes > offs + len)
++		memset(txrx_buf + offs + len, 0xff, bytes - offs - len);
+ 	dma_addr = dma_map_single(as_ctrl->dev, txrx_buf, SPI_NAND_CACHE_SIZE,
+ 				  DMA_TO_DEVICE);
+ 	err = dma_mapping_error(as_ctrl->dev, dma_addr);

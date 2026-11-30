@@ -1,0 +1,93 @@
+From: Orangeyoo@50848 <orangeyoo@50848>
+Subject: [PATCH] net: airoha: give each GDM4 serdes port its own QoS channel
+
+On XG2010G GDM4 carries lan1 (10G) and lan3 (2.5G), and both LAN ports
+shared buffered QoS channel 13 queue 0, so a backlog towards one port
+queued ahead of the other. Use channel 13 + nbq per serdes port for the
+offloaded and the CPU TX paths.
+---
+--- a/drivers/net/ethernet/airoha/airoha_eth.c
++++ b/drivers/net/ethernet/airoha/airoha_eth.c
+@@ -2316,7 +2316,7 @@
+ 
+ static int airoha_qdma_hw_init(struct airoha_qdma *qdma)
+ {
+-	int i;
++	int c, i;
+ 
+ 	for (i = 0; i < ARRAY_SIZE(qdma->irq_banks); i++) {
+ 		/* clear pending irqs */
+@@ -2371,15 +2371,19 @@
+ 		airoha_qdma_rmw(qdma, REG_QDMA_CHAN_QUEUE_FLOOR,
+ 				QDMA_CHAN_FLOOR_LOW_MASK,
+ 				FIELD_PREP(QDMA_CHAN_FLOOR_LOW_MASK, 128));
+-		airoha_qdma_rmw(qdma, REG_CHAN_QOS_MODE(13 >> 3),
+-				GENMASK(2 + ((13 % 8) << 2),
+-					 (13 % 8) << 2),
+-				__field_prep(GENMASK(2 + ((13 % 8) << 2),
+-						    (13 % 8) << 2),
+-						    TC_SCH_SP));
+-		for (i = 0; i < AIROHA_NUM_QOS_QUEUES; i++)
+-			airoha_qdma_clear(qdma, REG_QUEUE_CLOSE_CFG(13),
+-					  TXQ_DISABLE_CHAN_QUEUE_MASK(13, i));
++		for (c = AIROHA_GDM4_LAN_QOS_CHANNEL;
++		     c < AIROHA_GDM4_LAN_QOS_CHANNEL +
++			 AIROHA_GDM4_LAN_QOS_CHANNELS; c++) {
++			airoha_qdma_rmw(qdma, REG_CHAN_QOS_MODE(c >> 3),
++					GENMASK(2 + ((c % 8) << 2),
++						 (c % 8) << 2),
++					__field_prep(GENMASK(2 + ((c % 8) << 2),
++							    (c % 8) << 2),
++							    TC_SCH_SP));
++			for (i = 0; i < AIROHA_NUM_QOS_QUEUES; i++)
++				airoha_qdma_clear(qdma, REG_QUEUE_CLOSE_CFG(c),
++						  TXQ_DISABLE_CHAN_QUEUE_MASK(c, i));
++		}
+ 	}
+ 
+ 	/* disable qdma rx delay interrupt */
+@@ -3589,7 +3593,7 @@
+ 		msg0 = FIELD_PREP(QDMA_ETH_TXMSG_CHAN_MASK,
+ 				  (airoha_gdm4_dedicated_channel(dev) &&
+ 				   !netdev_uses_dsa(owner_netdev)) ?
+-				  AIROHA_GDM4_LAN_QOS_CHANNEL :
++				  airoha_gdm4_lan_channel(dev) :
+ 				  qid / AIROHA_NUM_QOS_QUEUES) |
+ 		       FIELD_PREP(QDMA_ETH_TXMSG_QUEUE_MASK,
+ 				  qid % AIROHA_NUM_QOS_QUEUES) |
+--- a/drivers/net/ethernet/airoha/airoha_eth.h
++++ b/drivers/net/ethernet/airoha/airoha_eth.h
+@@ -155,6 +155,7 @@
+ };
+ 
+ #define AIROHA_GDM4_LAN_QOS_CHANNEL 13
++#define AIROHA_GDM4_LAN_QOS_CHANNELS 2
+ 
+ enum {
+ 	FE_PSE_PORT_CDM1,
+@@ -812,6 +813,14 @@
+ 	       airoha_is_lan_gdm_dev(dev);
+ }
+ 
++/* Each GDM4 serdes port gets its own channel so that a backlog towards
++ * one port does not queue ahead of the other.
++ */
++static inline int airoha_gdm4_lan_channel(struct airoha_gdm_dev *dev)
++{
++	return AIROHA_GDM4_LAN_QOS_CHANNEL + dev->nbq;
++}
++
+ static inline bool airoha_is_7581(struct airoha_eth *eth)
+ {
+ 	return eth->soc->version == 0x7581;
+--- a/drivers/net/ethernet/airoha/airoha_ppe.c
++++ b/drivers/net/ethernet/airoha/airoha_ppe.c
+@@ -542,7 +542,7 @@
+ 				channel %= AIROHA_NUM_QOS_CHANNELS;
+ 				if (dsa_port < 0 &&
+ 				    airoha_gdm4_dedicated_channel(dev))
+-					channel = AIROHA_GDM4_LAN_QOS_CHANNEL;
++					channel = airoha_gdm4_lan_channel(dev);
+ 			}
+ 			priority = rt_tos2priority(dsfield);
+ 			priority = priority % AIROHA_NUM_QOS_QUEUES;

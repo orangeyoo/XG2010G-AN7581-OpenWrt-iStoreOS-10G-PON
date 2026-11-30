@@ -1,0 +1,81 @@
+name: Bug report
+description: 固件本身的问题（功能、稳定性、PON、网口）/ Report a firmware problem on the Gemtek XG2010G
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        刷机密钥、一键刷机工具、救砖工具的问题请联系作者：QQ 50848，会员群 1061612207。这里只跟踪固件本身的问题。
+        For flashing keys, the AutoFlash tool or the Rescue tool contact the author (QQ 50848, member group 1061612207). This tracker is for the firmware itself.
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述 / Describe the bug
+      description: 清晰简洁地描述问题。A clear and concise description of the bug.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 固件版本 / Firmware version
+      description: |
+        在设备上执行 / run on the device:
+        ```. /etc/openwrt_release && echo "$DISTRIB_DESCRIPTION"```
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: 设备型号 / Device
+      description: |
+        ```cat /tmp/sysinfo/model```
+    validations:
+      required: true
+  - type: dropdown
+    id: image_kind
+    attributes:
+      label: 固件来源 / Image kind
+      options:
+        - Releases 下载的 Wiro 固件 / Official Wiro release image
+        - 自己编译的固件 / Self-built image
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 复现步骤 / Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: behaviour
+    attributes:
+      label: 实际表现 / Actual behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望表现 / Expected behaviour
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志 / Logs
+      description: |
+        尽量附上 / attach what applies:
+        ```logread | tail -100; dmesg | tail -100```
+        PON 问题请附上「网络 → PON → 状态」页的内容。For PON problems include the Network → PON → Status page.
+      render: text
+  - type: textarea
+    id: additional
+    attributes:
+      label: 补充信息 / Additional info
+      description: 端口角色、WAN 类型（PPPoE / DHCP）、运营商和线路模式等。Port roles, WAN type (PPPoE / DHCP), carrier and PON line mode if relevant.
+  - type: textarea
+    id: diffconfig
+    attributes:
+      label: Diffconfig
+      description: |
+        自己编译的固件请附上 / only for self-built images:
+        ```./scripts/diffconfig.sh```
+      render: text

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="146" height="20" role="img" aria-label="SoC: Airoha AN7581">
+  <title>SoC: Airoha AN7581</title>
+  <g shape-rendering="crispEdges">
+    <rect width="36" height="20" fill="#555"/>
+    <rect x="36" width="110" height="20" fill="#333333"/>
+  </g>
+  <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" text-rendering="geometricPrecision" font-size="110">
+    <text transform="scale(.1)" x="180.0" y="150" textLength="260">SoC</text>
+    <text transform="scale(.1)" x="910.0" y="150" textLength="1000">Airoha AN7581</text>
+  </g>
+</svg>
