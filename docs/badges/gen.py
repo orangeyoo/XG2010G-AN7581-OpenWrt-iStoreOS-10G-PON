@@ -137,7 +137,7 @@ STATIC = [
 
 # ------------------------------------------------------------- dynamic values
 
-LATEST_FALLBACK = "v1.0"
+LATEST_FALLBACK = "v1.1"
 DOWNLOADS_FALLBACK = "0"
 
 

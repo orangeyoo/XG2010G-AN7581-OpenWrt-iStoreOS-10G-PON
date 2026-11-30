@@ -21,6 +21,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # always the default branch, on a release event too: the tag would be a detached HEAD
+          ref: ${{ github.event.repository.default_branch }}
 
       - name: Regenerate badges
         run: python3 docs/badges/gen.py --dynamic
@@ -36,5 +39,5 @@ jobs:
             echo "badges up to date"
           else
             git commit -m "chore(badges): refresh release/downloads badges [skip ci]"
-            git push
+            git push origin "HEAD:refs/heads/${{ github.event.repository.default_branch }}"
           fi
