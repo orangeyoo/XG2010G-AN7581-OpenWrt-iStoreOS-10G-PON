@@ -34,10 +34,14 @@
   <a href="#measured-results">Measured results</a> ·
   <a href="#faq">FAQ</a> ·
   <a href="../../releases/latest">Download</a> ·
+  <a href="https://orangeyoo.github.io/en/xg2010g/">Website</a> ·
+  <a href="https://orangeyoo.github.io/en/compare/">Compare Models</a> ·
   <a href="README.md">简体中文</a>
 </p>
 
 ---
+
+> **30-Second Summary (Gemtek XG2010G 10G PON ONT & Router)**: Powered by quad-core ARM64 **Airoha AN7581 (EN7581)** with **PON optical WAN (XG-PON / GPON / 10G-EPON) + 2× 10GbE (RTL8261N) + 1× 2.5GbE + 1× 1GbE**, the XG2010G replaces both your ISP fiber box/hot SFP+ ONT stick and your wired 10GbE router. **Wiro AutoFlash** installs **mainline OpenWrt (Linux 6.18) + iStoreOS** in 15–20 minutes over Ethernet — **no disassembly, no UART/TTL, zero Reset button presses**, with an automatic 512 MB full-flash backup. Delivers **9.0 Gbps NAT throughput at 0% CPU load** via PPE hardware offload and live-OLT validated XG-PON authentication.
 
 ## One-click flashing
 
@@ -152,6 +156,12 @@ A: The firmware and Wiro U-Boot are GPL open source in this repository; the one-
 **Q: Can one key be used on another device?**
 A: No. One key is bound to one device and flashes twice. Multiple devices need separate keys.
 
+**Q: Why choose Gemtek XG2010G over an SFP+ 10G PON ONT stick?**
+A: SFP+ PON sticks run extremely hot (70–85 °C) and often suffer from thermal throttling or switch cages refusing to link. As a dedicated AN7581 gateway, the XG2010G runs cool, provides live-OLT validated XG-PON optical diagnostics in LuCI, and gives you **2× 10GbE + 2.5GbE + 1GbE ports** with **9.0 Gbps hardware-offloaded NAT at 0% CPU** in one box.
+
+**Q: Which 10GbE Wi-Fi 7 access point pairs best with XG2010G?**
+A: Pair XG2010G as your fiber gateway with our sister Wi-Fi 7 routers: **[Spectrum SBE1V1K / Askey RTQ7300T](https://github.com/orangeyoo/SBE1V1K-RTQ7300T-IPQ9574-OpenWrt-iStoreOS-WiFi7)** (Qualcomm IPQ9574 + 3× QCN9224, one-click no-TTL flash) or **[Gemtek XR1710G](https://github.com/orangeyoo/XR1710G-OpenWrt-iStoreOS-Community)** (AN7581 + MT7996 dual-10GbE). See the **[3-Model Comparison Guide](https://orangeyoo.github.io/en/compare/)**.
+
 ## Download
 
 | File | Purpose |
@@ -164,6 +174,16 @@ A: No. One key is bound to one device and flashes twice. Multiple devices need s
 | `XG2010G-Flashing-Guide-ZH.pdf` | Illustrated flashing and rescue guide |
 
 → **[Download from Releases](../../releases/latest)** · **[Buy a flashing key](https://wzyp.cn/shop/155QK568)**
+
+## Wiro 10GbE Router & ONT Firmware Lineup
+
+| Model | Platform & Form Factor | Key Highlights | Links |
+|---|---|---|---|
+| **Gemtek XG2010G 10G PON ONT** | Airoha AN7581 · Fiber XG-PON/GPON ONT + 10G Router | **Zero-Reset no-TTL flash** · Live-OLT XG-PON · **9.0 Gbps at 0% CPU** | This Repo · [Overview](https://orangeyoo.github.io/en/xg2010g/) |
+| **Spectrum SBE1V1K (Askey RTQ7300T)** | Qualcomm IPQ9574 + 3× QCN9224 · Tri-Band Wi-Fi 7 | **No-TTL one-click flash** · 6GHz 320 MHz mesh · **7.72 Gbps** 10GbE | [GitHub Repo](https://github.com/orangeyoo/SBE1V1K-RTQ7300T-IPQ9574-OpenWrt-iStoreOS-WiFi7) · [Overview](https://orangeyoo.github.io/en/sbe1v1k/) |
+| **Gemtek XR1710G** | Airoha AN7581 + MT7996 · Dual-10GbE Tri-Band Wi-Fi 7 | Dual 10GbE + 6GHz 802.11s mesh · Up to **9.835 Gbps** PPE offload | [GitHub Repo](https://github.com/orangeyoo/XR1710G-OpenWrt-iStoreOS-Community) · [Overview](https://orangeyoo.github.io/en/xr1710g/) |
+
+→ Compare specs and topologies in the **[Wiro 10G Wi-Fi 7 & ONT Buying Guide](https://orangeyoo.github.io/en/compare/)**.
 
 ## Open source and credits
 
