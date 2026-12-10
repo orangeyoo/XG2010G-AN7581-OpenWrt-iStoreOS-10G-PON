@@ -1,11 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="77" height="20" role="img" aria-label="下载量: 88">
-  <title>下载量: 88</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="77" height="20" role="img" aria-label="下载量: 93">
+  <title>下载量: 93</title>
   <g shape-rendering="crispEdges">
     <rect width="49" height="20" fill="#555"/>
     <rect x="49" width="28" height="20" fill="#007ec6"/>
   </g>
   <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" text-rendering="geometricPrecision" font-size="110">
     <text transform="scale(.1)" x="245.0" y="150" textLength="390">下载量</text>
-    <text transform="scale(.1)" x="630.0" y="150" textLength="180">88</text>
+    <text transform="scale(.1)" x="630.0" y="150" textLength="180">93</text>
   </g>
 </svg>
