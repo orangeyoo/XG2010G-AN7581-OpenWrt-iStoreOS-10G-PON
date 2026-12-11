@@ -1,11 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="108" height="20" role="img" aria-label="downloads: 93">
-  <title>downloads: 93</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="99" height="20" role="img" aria-label="downloads: 0">
+  <title>downloads: 0</title>
   <g shape-rendering="crispEdges">
     <rect width="80" height="20" fill="#555"/>
-    <rect x="80" width="28" height="20" fill="#007ec6"/>
+    <rect x="80" width="19" height="20" fill="#007ec6"/>
   </g>
   <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" text-rendering="geometricPrecision" font-size="110">
     <text transform="scale(.1)" x="400.0" y="150" textLength="700">downloads</text>
-    <text transform="scale(.1)" x="940.0" y="150" textLength="180">93</text>
+    <text transform="scale(.1)" x="895.0" y="150" textLength="90">0</text>
   </g>
 </svg>

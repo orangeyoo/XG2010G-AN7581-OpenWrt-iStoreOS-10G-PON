@@ -1,0 +1,29 @@
+From: XG2010G Wiro <wiro@xg2010g.local>
+Subject: [PATCH] fw4: resolve 8021q/8021ad VLAN lower devices for flowtable offload
+
+netifd reports 802.1Q VLAN devices (such as pon0.12) with "type": "8021q"
+and no "devtype" field. resolve_lower_devices() only checked devtype for
+"vlan" and "bridge", leaving pon0.12 unexpanded in the flowtable device
+set and omitting the physical pon0 netdev. Because nf_flow_table requires
+the resolved physical egress device (pon0) to be present in the flowtable,
+every WAN/PPPoE flow over pon0.12 was rejected with -ENOENT before entering
+software or hardware offload.
+
+Check devstatus[devname]?.type as a fallback and unwrap 8021q/8021ad/VLAN
+devices to their lower physical netdev.
+---
+--- a/root/usr/share/ucode/fw4.uc
++++ b/root/usr/share/ucode/fw4.uc
+@@ -430,8 +430,11 @@ function resolve_lower_devices(devstatus
+ 	let devs = [];
+ 
+ 	if (dir) {
+-		switch (devstatus[devname]?.devtype) {
++		switch (devstatus[devname]?.devtype || devstatus[devname]?.type) {
+ 		case 'vlan':
++		case '8021q':
++		case '8021ad':
++		case 'VLAN':
+ 		case 'bridge':
+ 			let e;
+ 

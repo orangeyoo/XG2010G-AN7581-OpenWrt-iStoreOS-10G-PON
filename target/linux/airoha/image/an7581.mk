@@ -254,7 +254,7 @@ define Device/gemtek_xg2010g-wiro
   # Keep DTB symbols (__symbols__) for runtime debug overlays.
   DEVICE_DTC_FLAGS := -@
   DEVICE_COMPAT_VERSION := 1.0
-  DEVICE_COMPAT_MESSAGE := Wiro iStore 1.1 uses the XG2010G open-UBI flash \
+  DEVICE_COMPAT_MESSAGE := Wiro iStore 1.2 uses the XG2010G open-UBI flash \
        layout (bl2 at 0x0, writable ubi at 0x20000). Sysupgrade rewrites \
        only the UBI fit/rootfs_data volumes and verifies them after \
        writing; bl2, fip, factory and the U-Boot env volumes are never \
@@ -281,7 +281,7 @@ define Device/gemtek_xg2010g-wiro
 		    luci-app-pon luci-i18n-pon-zh-cn \
 		    luci-app-iptv luci-i18n-iptv-zh-cn \
 		    luci-proto-lanport luci-i18n-lanport-zh-cn \
-		    luci-app-wiro-net luci-i18n-mwan3-zh-cn
+		    luci-app-wiro-net luci-i18n-mwan3-zh-cn kmod-nft-fullcone
   BLOCKSIZE := 128k
   PAGESIZE := 2048
   UBINIZE_OPTS := -E 5

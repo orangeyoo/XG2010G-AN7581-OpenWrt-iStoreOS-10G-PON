@@ -137,7 +137,7 @@ def main():
                GIT_AUTHOR_EMAIL=args.author_email,
                GIT_COMMITTER_NAME=args.author_name,
                GIT_COMMITTER_EMAIL=args.author_email)
-    body = ('%s\n\nHistory-free snapshot of %s (%s). Firmware Wiro iStore 1.1 '
+    body = ('%s\n\nHistory-free snapshot of %s (%s). Firmware Wiro iStore 1.2 '
             'binaries were built from this source tree.' % (args.message, head, branch))
     result = subprocess.run(['git', 'commit', '-q', '-m', body], cwd=out, env=env,
                             text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)

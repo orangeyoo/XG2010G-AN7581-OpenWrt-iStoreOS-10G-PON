@@ -13,7 +13,7 @@
       "target/linux/generic/backport-6.18": "7fe931349a36d618ec889ce393124277d23e91289b7c816cfb7bfe2191729ecb",
       "target/linux/generic/pending-6.18": "72508a5626f0eedb1520d5e6c9bee29231c51004307ad268e0f1d3308893cc69",
       "target/linux/generic/hack-6.18": "4232c2237dff98125388996c09722aad17d5db343dd6c5d4eb4cd65a0779faee",
-      "target/linux/airoha/patches-6.18": "c4577ae423f1c4340113f01a221318346e281ec40a59e7b39d722dc4b501e685"
+      "target/linux/airoha/patches-6.18": "91d6f2b326bc7c91ec52ed8268f88150b808040072080254f63e1f3963eaa827"
     },
     "configs": {
       "target/linux/generic/kernel-6.18": "141d90568420115c41583afb4630590f56b38190e4524f012500cf236acdb19e",
@@ -45,7 +45,7 @@
       "name": "feeds/luci",
       "path": "sources/feeds/luci",
       "upstream": "https://github.com/orangeyoo/luci.git",
-      "commit": "6acb8f834685a6680c8848af152e430f0e7309af",
+      "commit": "0880170e8070bcfac6b58dc96abdc84630d5d368",
       "shallow": true
     },
     {

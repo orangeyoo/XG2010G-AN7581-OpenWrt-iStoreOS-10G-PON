@@ -375,7 +375,7 @@ class WiroContracts(unittest.TestCase):
     def test_branding_config_and_feeds(self):
         seed=(R/'project/config/xg2010g.config').read_text()
         for x in ['CONFIG_TARGET_PROFILE="DEVICE_gemtek_xg2010g-wiro"',
-                  'CONFIG_VERSION_DIST="Wiro iStore"','CONFIG_VERSION_NUMBER="1.1"',
+                  'CONFIG_VERSION_DIST="Wiro iStore"','CONFIG_VERSION_NUMBER="1.2"',
                   'CONFIG_VERSION_MANUFACTURER="Wiro"','CONFIG_VERSION_PRODUCT="XG2010G"',
                   'CONFIG_PACKAGE_wiro-brand=y','CONFIG_PACKAGE_luci-theme-argon=y',
                   'CONFIG_PACKAGE_luci-app-store=y','CONFIG_PACKAGE_luci-app-istorex=y',

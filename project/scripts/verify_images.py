@@ -536,7 +536,7 @@ def main():
         if 'Wiro' not in (root/'etc/banner').read_text():
             raise ValueError('Banner is not Wiro-branded')
         release = (root/'etc/openwrt_release').read_text()
-        if 'Wiro iStore' not in release or "DISTRIB_RELEASE='1.1'" not in release:
+        if 'Wiro iStore' not in release or "DISTRIB_RELEASE='1.2'" not in release:
             raise ValueError('Wrong firmware identity')
         modules = [p.name for p in (root/'lib/modules').rglob('*.ko*')]
         for mod in ['air_en8811h','realtek','gpio-button-hotplug',

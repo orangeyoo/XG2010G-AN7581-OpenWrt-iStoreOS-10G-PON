@@ -1,0 +1,34 @@
+From: B-route agent <b@xr1710g.local>
+Subject: [PATCH] netfilter: flowtable: fix route iif breaking NAT flow offload
+
+9999-11 sets flowi4_iif/flowi6_iif to the skb's current dst device in
+the flow route lookup. On the output route lookup this triggers source
+validation: for masqueraded flows the reply tuple source is the local
+WAN address, and validating "source <wan-ip> arriving on wan" against a
+br-lan egress fails, so no destination is returned and every NAT flow
+fails flowtable offload (OFFLOAD never set).
+
+Use LOOPBACK_IFINDEX (the ip_route_output default) instead, restoring
+the vanilla behaviour for plain NAT flows while keeping the XFRM
+relookup path of 9999-11 untouched.
+
+--- a/net/netfilter/nf_flow_table_path.c
++++ b/net/netfilter/nf_flow_table_path.c
+@@ -419,7 +419,7 @@
+ 		fl.u.ip4.daddr = ct->tuplehash[dir].tuple.src.u3.ip;
+ 		fl.u.ip4.saddr = ct->tuplehash[!dir].tuple.src.u3.ip;
+ 		fl.u.ip4.flowi4_oif = nft_in(pkt)->ifindex;
+-		fl.u.ip4.flowi4_iif = this_dst->dev->ifindex;
++		fl.u.ip4.flowi4_iif = LOOPBACK_IFINDEX;
+ 		fl.u.ip4.flowi4_dscp = ip4h_dscp(ip_hdr(pkt->skb));
+ 		fl.u.ip4.flowi4_mark = pkt->skb->mark;
+ 		fl.u.ip4.flowi4_flags = FLOWI_FLAG_ANYSRC;
+@@ -428,7 +428,7 @@
+ 		fl.u.ip6.daddr = ct->tuplehash[dir].tuple.src.u3.in6;
+ 		fl.u.ip6.saddr = ct->tuplehash[!dir].tuple.src.u3.in6;
+ 		fl.u.ip6.flowi6_oif = nft_in(pkt)->ifindex;
+-		fl.u.ip6.flowi6_iif = this_dst->dev->ifindex;
++		fl.u.ip6.flowi6_iif = LOOPBACK_IFINDEX;
+ 		fl.u.ip6.flowlabel = ip6_flowinfo(ipv6_hdr(pkt->skb));
+ 		fl.u.ip6.flowi6_mark = pkt->skb->mark;
+ 		fl.u.ip6.flowi6_flags = FLOWI_FLAG_ANYSRC;
