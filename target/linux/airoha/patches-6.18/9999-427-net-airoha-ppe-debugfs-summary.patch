@@ -1,0 +1,55 @@
+From: Orangeyoo <orangeyoo@wiro.local>
+Date: Thu, 18 Dec 2026 07:35:00 +0800
+Subject: [PATCH] net: airoha: add lightweight ppe debugfs summary endpoint
+
+Signed-off-by: Orangeyoo <orangeyoo@wiro.local>
+---
+--- a/drivers/net/ethernet/airoha/airoha_ppe_debugfs.c
++++ b/drivers/net/ethernet/airoha/airoha_ppe_debugfs.c
+@@ -244,11 +244,46 @@
+ }
+ DEFINE_SHOW_ATTRIBUTE(airoha_ppe_debugfs_config);
+ 
++static int airoha_ppe_debugfs_summary_show(struct seq_file *m, void *private)
++{
++	struct airoha_ppe *ppe = m->private;
++	struct airoha_eth *eth = ppe->eth;
++	u32 total = airoha_ppe_get_total_num_entries(ppe);
++	u32 i, bind = 0, enabled = 0;
++
++	for (i = 0; i < eth->soc->num_ppe; i++) {
++		if (airoha_ppe_is_enabled(eth, i))
++			enabled++;
++	}
++
++	for (i = 0; i < total; i++) {
++		struct airoha_foe_entry hwe;
++
++		if (!(i & 0xff))
++			cond_resched();
++		if (!airoha_ppe_foe_get_entry_copy(ppe, i, &hwe))
++			continue;
++		if (FIELD_GET(AIROHA_FOE_IB1_BIND_STATE, hwe.ib1) ==
++		    AIROHA_FOE_STATE_BIND)
++			bind++;
++	}
++
++	seq_printf(m, "npu_attached: %u\n", !!rcu_access_pointer(eth->npu));
++	seq_printf(m, "ppe_enabled: %u\n", enabled);
++	seq_printf(m, "foe_bind: %u\n", bind);
++	seq_printf(m, "foe_total: %u\n", total);
++
++	return 0;
++}
++DEFINE_SHOW_ATTRIBUTE(airoha_ppe_debugfs_summary);
++
+ int airoha_ppe_debugfs_init(struct airoha_ppe *ppe)
+ {
+ 	ppe->debugfs_dir = debugfs_create_dir("ppe", NULL);
+ 	debugfs_create_file("config", 0444, ppe->debugfs_dir, ppe,
+ 			    &airoha_ppe_debugfs_config_fops);
++	debugfs_create_file("summary", 0444, ppe->debugfs_dir, ppe,
++			    &airoha_ppe_debugfs_summary_fops);
+ 	debugfs_create_file("entries", 0444, ppe->debugfs_dir, ppe,
+ 			    &airoha_ppe_debugfs_foe_all_fops);
+ 	debugfs_create_file("bind", 0444, ppe->debugfs_dir, ppe,
