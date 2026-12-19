@@ -65,11 +65,11 @@ XG2010G 出厂是运营商定制的光猫固件。常规刷 OpenWrt 的办法要
 |---|---|
 | <img src="docs/images/uboot-recovery-flashing.png" width="400" alt="XG2010G Wiro U-Boot Web 恢复控制台正在写入固件"> | <img src="docs/images/uboot-recovery-done.png" width="400" alt="固件更新成功，回读校验通过"> |
 
-### 购买与会员
+### 赞助开发与会员权益
 
-- **[点这里购买刷机密钥](https://wzyp.cn/shop/155QK568)**：一个密钥绑定一台设备，可以在这台设备上刷 **2 次**，中途失败的不计次数
-- 购买后加入**会员群 1061612207**：刷机答疑、后续固件更新优先获取
-- 为什么收费：帮你省下拆机、接线、调试的时间；收入用于继续优化这个固件——10G 硬件转发和 PON 驱动的移植调试烧掉了大量 AI 算力费用
+- **[点这里赞助开发并获取一键刷机密钥](https://wzyp.cn/shop/155QK568)**：一个密钥绑定一台设备，可以在这台设备上刷 **2 次**，中途失败不计次数
+- 赞助后加入**会员群 1061612207**：作者与群友**及时解答刷机与使用问题**，并抢先获取**领先开源仓库 2 个版本**的第一手固件更新
+- **为什么采用赞助开发**：10G 硬件转发与 PON 驱动的底层移植、排错和持续迭代消耗了大量的真机与 AI 研发 Token 成本；赞助收入全部用于保障固件更长久地更新维护。**不想赞助也完全可以免费使用本仓库的开源固件与手动刷机方案**
 
 ## 三步刷好
 
@@ -150,10 +150,10 @@ Wiro iStore 把 XG2010G 从运营商定制的原厂光猫固件，完整移植�
 答：在管理页面「系统 → 备份/升级」上传新的 `*-sysupgrade.itb`；进不去后台时用 Web 恢复控制台重刷。两种方式都不需要密钥。
 
 **问：固件开源吗？**
-答：固件和 Wiro U-Boot 按 GPL 开源，源码在本仓库；一键刷机和救砖工具是闭源收费软件，只在 Releases 提供二进制。
+答：固件和 Wiro U-Boot 按 GPL 免费开源，源码在本仓库，不想赞助可直接免费使用；一键刷机和救砖工具是赞助开发配套工具（用于分摊研发与 AI Token 成本，并附赠会员群及时答疑及领先开源 2 个版本的抢先固件），只在 Releases 提供成品。
 
 **问：密钥能给别的设备用吗？**
-答：不能。一个密钥绑定一台设备，可刷 2 次。多台设备需要分别购买。
+答：不能。一个密钥绑定一台设备，可刷 2 次。多台设备需要分别赞助获取，也可免费使用本仓库的开源版本手动刷机。
 
 **问：相比“10G PON 猫棒 + 软路由”，XG2010G 刷 OpenWrt 有什么优势？**
 答：万兆 SFP+ 猫棒功耗与发热量极大（常达 70～85°C），易出现高温降速、断流与交换机兼容性问题；XG2010G 作为独立散热的原生 AN7581 光猫路由一体机，既保留真实 OLT 验证通过的 XG-PON 光路管理与实时光功率显示，又自带 **2×10G + 2.5G + 1G 电口**与 **0% CPU 占用的 9.0 Gbps PPE 硬件 NAT**，省去猫棒和软路由两笔开销。
@@ -172,7 +172,7 @@ Wiro iStore 把 XG2010G 从运营商定制的原厂光猫固件，完整移植�
 | `bl31-u-boot.fip` | Wiro U-Boot（一键刷机已内置；恢复控制台里升级 U-Boot 用） |
 | `XG2010G-Flashing-Guide-ZH.pdf` | 刷机与救砖图文教程 |
 
-→ **[前往 Releases 下载](../../releases/latest)** · **[购买刷机密钥](https://wzyp.cn/shop/155QK568)**
+→ **[前往 Releases 下载](../../releases/latest)** · **[赞助会员获取密钥](https://wzyp.cn/shop/155QK568)**
 
 ## 同系列万兆硬件固件（Wiro 产品矩阵）
 
@@ -186,13 +186,13 @@ Wiro iStore 把 XG2010G 从运营商定制的原厂光猫固件，完整移植�
 
 ## 开源与致谢
 
-固件和 Wiro U-Boot 按 GPL 开源：固件源码见分支 [`source-1.0`](../../tree/source-1.0)，U-Boot 源码见分支 [`uboot-1.0`](../../tree/uboot-1.0)；动手能力强的用户也可以参考 [手动刷机说明](FLASHING-GUIDE.md)。一键刷机、救砖工具为闭源收费软件。许可证详见 [ATTRIBUTION.md](ATTRIBUTION.md)。
+固件和 Wiro U-Boot 按 GPL 免费开源：固件源码见分支 [`source-1.0`](../../tree/source-1.0)，U-Boot 源码见分支 [`uboot-1.0`](../../tree/uboot-1.0)；不想赞助或动手能力强的用户可以直接免费使用开源版本并参考 [手动刷机说明](FLASHING-GUIDE.md)。一键刷机、救砖工具为**赞助开发配套工具**（分摊持续研发与 AI Token 成本，赞助会员可进群获及时答疑并抢先体验领先开源 2 个版本的一手固件）。许可证详见 [ATTRIBUTION.md](ATTRIBUTION.md)。
 
 固件和 U-Boot 由 **Orangeyoo** 移植和维护。感谢 [pbs05](https://github.com/pbs05)、[Sirherobrine23](https://github.com/Sirherobrine23)、[YYH2913](https://github.com/YYH2913)，以及所有上游开源项目（OpenWrt、Linux、U-Boot、iStoreOS 等）的作者，也感谢 AI 助手 GPT、Claude、GLM。
 
 ## 会员群
 
-作者 **Orangeyoo** · QQ **50848** · 会员群 **1061612207**（[购买刷机密钥](https://wzyp.cn/shop/155QK568)后可加入）
+作者 **Orangeyoo** · QQ **50848** · 会员群 **1061612207**（[赞助开发获取密钥](https://wzyp.cn/shop/155QK568)后可加入）
 
 本项目为非官方社区固件，与 Gemtek、Airoha、各运营商、OpenWrt、iStoreOS 均无关。刷机有风险，因刷机造成的损坏由使用者自行承担。
 
