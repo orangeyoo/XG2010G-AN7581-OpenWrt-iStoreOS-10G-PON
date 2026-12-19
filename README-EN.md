@@ -69,7 +69,7 @@ The XG2010G ships with carrier-customized ONT firmware. Flashing OpenWrt the tra
 
 - **[Buy a flashing key](https://wzyp.cn/shop/155QK568)**: one key is bound to one device and flashes it **twice**; failed attempts are not counted
 - Join **member group 1061612207** after purchase: flashing help and early access to firmware updates
-- Why it is paid: it saves you from opening the case, wiring and debugging; the income funds further work on this firmware — porting the 10G hardware forwarding and the PON drivers consumed a lot of AI compute
+- Why sponsor-supported: porting the 10G hardware forwarding and PON drivers consumes substantial hardware and AI development token costs; sponsorships keep the project actively maintained long-term, and grant timely Q&A plus early-access firmware (2 versions ahead of the public repo) in the member group. Users who prefer not to sponsor can use the open-source firmware completely for free
 
 ## Three steps
 
@@ -151,7 +151,7 @@ flash the 1.1 `bl31-u-boot.fip` on the **Update U-Boot** tab first, then flash t
 The configuration is reset, so set up the internet connection and PON again. Stock devices flashed with the one-click tool are not affected.
 
 **Q: Is the firmware open source?**
-A: The firmware and Wiro U-Boot are GPL open source in this repository; the one-click flashing and rescue tools are closed-source paid software, distributed as binaries in Releases only.
+A: The firmware and Wiro U-Boot are 100% free GPL open source in this repository; the one-click flashing and rescue tools are sponsor-supported companion tools (binaries in Releases) to sustain ongoing development and AI token costs, with priority Q&A and early-access firmware 2 versions ahead in the member group.
 
 **Q: Can one key be used on another device?**
 A: No. One key is bound to one device and flashes twice. Multiple devices need separate keys.
@@ -187,7 +187,7 @@ A: Pair XG2010G as your fiber gateway with our sister Wi-Fi 7 routers: **[Spectr
 
 ## Open source and credits
 
-The firmware and Wiro U-Boot are released under the GPL: firmware sources on the [`source-1.0`](../../tree/source-1.0) branch, U-Boot sources on the [`uboot-1.0`](../../tree/uboot-1.0) branch; experienced users can also read the [flashing guide](FLASHING-GUIDE-EN.md). The one-click flashing and rescue tools are closed-source paid software. See [ATTRIBUTION.md](ATTRIBUTION.md) for licenses.
+The firmware and Wiro U-Boot are released under the GPL for free: firmware sources on the [`source-1.0`](../../tree/source-1.0) branch, U-Boot sources on the [`uboot-1.0`](../../tree/uboot-1.0) branch; experienced users can flash for free following the [flashing guide](FLASHING-GUIDE-EN.md). The one-click flashing and rescue tools are sponsor-supported companion tools (funding ongoing updates & AI token costs, with group Q&A and early-access builds 2 versions ahead). See [ATTRIBUTION.md](ATTRIBUTION.md) for licenses.
 
 Firmware and U-Boot are ported and maintained by **Orangeyoo**. Thanks to [pbs05](https://github.com/pbs05), [Sirherobrine23](https://github.com/Sirherobrine23), [YYH2913](https://github.com/YYH2913), the authors of all upstream projects (OpenWrt, Linux, U-Boot, iStoreOS and others), and the AI assistants GPT, Claude and GLM.
 
