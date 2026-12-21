@@ -116,6 +116,15 @@ Measured 2026-11-22 on Wiro iStore 1.0 (1.1 ships exactly the same packages; onl
 
 Note: these are forwarding measurements between the router's own ports; PON throughput depends on the carrier plan and the optical line. GPON and EPON line modes have driver support but have not been tested on a live OLT yet — real-world reports are welcome. The multi-WAN, multi-dial and bonding configuration pages are built in; multi-line measurements are still to come.
 
+
+## Lost Stock Backup / Random MAC on Reboot (Factory Repair)
+
+If your XG2010G has an empty `factory` UBI volume (for example after rebuilding UBI without a stock `restore-fullflash.bin` backup) and gets a random MAC address on every reboot, you can regenerate your device-specific 2 MiB `factory.bin` online using the bottom label (`MAC`, `Serial no.`, `FSAN ID`, `CLEI`) and your Wiro flashing key (does not consume flash quota):
+
+- **Online Factory Repair Tool**: https://loopedu.com/2010/factory
+- **Step-by-step Guide (ZH)**: [FACTORY-REPAIR-ZH.md](FACTORY-REPAIR-ZH.md)
+- Upload the generated 2 MiB `factory-*.bin` in U-Boot Web Recovery (`http://192.168.255.1` -> **Device Maintenance -> Board Data (Factory)**; do **not** click Rebuild UBI) and reboot.
+
 ## FAQ
 
 **Q: Can the XG2010G run OpenWrt? Do I need to open the case and use TTL?**

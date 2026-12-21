@@ -14,3 +14,4 @@
 - **Flashing**: Wiro AutoFlash over LAN4 (1GbE) — 12 automated steps in 15-20 min, no case opening, no TTL, zero Reset button presses, automatic 512MB full-flash rescue backup (`restore-fullflash.bin`).
 - **Measured Throughput**: 8.9–9.0 Gbps down / 7.4–9.3 Gbps up on 10GbE NAT at 0% CPU load across all 4 cores; 2.04 Gbps line rate on 2.5GbE; RTL8261N 10GbE unplug/speed-switch lockup fixed; XG-PON validated on a live carrier OLT.
 - **Default Login**: http://192.168.1.1 (`root` / `password`). U-Boot web recovery: http://192.168.255.1.
+- **Lost Stock Backup / Random MAC on Reboot (Factory Repair)**: https://loopedu.com/2010/factory (Guide: FACTORY-REPAIR-ZH.md) — rebuilds a 2 MiB `factory.bin` with original MAC / Serial / FSAN / CLEI and PON calibration for uploading via U-Boot Web Recovery (`192.168.255.1` -> Board Data / Factory; do not click Rebuild UBI).

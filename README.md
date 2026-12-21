@@ -32,6 +32,7 @@
   <a href="#三步刷好">三步刷好</a> ·
   <a href="#固件亮点">固件亮点</a> ·
   <a href="#实测速度">实测速度</a> ·
+  <a href="#原厂-factory-信息修复">丢原厂bin/变MAC修复</a> ·
   <a href="#常见问题">常见问题</a> ·
   <a href="../../releases/latest">下载</a> ·
   <a href="https://orangeyoo.github.io/xg2010g/">官网介绍</a> ·
@@ -116,6 +117,16 @@ Wiro iStore 把 XG2010G 从运营商定制的原厂光猫固件，完整移植�
 
 注：以上为路由器自身网口之间的转发实测；PON 口速率取决于运营商套餐和光路。GPON 和 EPON 线路有驱动支持，尚未在真实 OLT 上实测，使用结果欢迎反馈。多线叠加、单线多拨、链路聚合的配置界面已内置，多线实测数据待补。
 
+## 原厂 Factory 信息修复（丢原厂 bin / 重启变 MAC）
+
+如果你之前**没有备份原厂 `restore-fullflash.bin`**、或误点「重建 UBI」导致 `factory` 卷为空，出现**每次重启网口 MAC 随机变化、光猫 SN/FSAN 丢失、后台升级异常**，无需拆机也不用找别人的备份，可直接通过云端工具对照**机身背面标签**重新合成专属 2 MiB `factory.bin`：
+
+- **在线修复入口**：**[https://loopedu.com/2010/factory](https://loopedu.com/2010/factory)**（输入已有 XG2010G 刷机密钥即可使用，**不消耗刷机次数**，1 个密钥绑定 1 台设备 MAC）
+- **完整图文教程**：[XG2010G 丢原厂备份 / 重启变 MAC 修复指南（FACTORY-REPAIR-ZH.md）](FACTORY-REPAIR-ZH.md)
+- **三步速览**：① 在云端输入机身背面的 `MAC / Serial no. / FSAN ID / CLEI` 下载 `factory-*.bin` → ② 电脑直连 LAN4（静态 IP `192.168.255.2`）进 `http://192.168.255.1` → ③ 展开「设备维修 → 板级数据（Factory）」直接上传写入（**切勿点重建 UBI**），重启即永久固定原厂 MAC。
+
+> 若你手头保留着 512 MiB 原厂救砖包（`restore-fullflash.bin`），新版 Wiro U-Boot（`192.168.255.1`）的「板级数据（Factory）」也已支持直接上传 512 MiB 救砖包并自动提取 2 MiB 身份数据注入 `factory` 卷。
+
 ## 常见问题
 
 **问：XG2010G 能刷 OpenWrt 吗？需要拆机接 TTL 吗？**
@@ -128,6 +139,9 @@ Wiro iStore 把 XG2010G 从运营商定制的原厂光猫固件，完整移植�
 答：只是配置坏了进不去后台，按住 Reset 进 Web 恢复控制台（`192.168.255.1`）重刷固件。要彻底还原原厂，用配套的 Wiro 救砖写回救砖包。刷机中途失败，用同一个密钥重新刷，不计次数。
 
 <p align="center"><img src="docs/images/rescue-main.png" width="640" alt="XG2010G Wiro 救砖工具（刷回原厂）"></p>
+
+**问：没备份原厂 bin / 重建 UBI 后重启变 MAC、找不到 factory.bin 怎么办？**
+答：打开云端工具 **[https://loopedu.com/2010/factory](https://loopedu.com/2010/factory)**，填入刷机密钥（不消耗刷机次数）和机身背面标签上的 MAC、Serial no.、FSAN ID、CLEI，即可生成专属 2 MiB `factory.bin`。再进 `http://192.168.255.1` 的「设备维修 → 板级数据（Factory）」直接上传写入（**不要点重建 UBI**），重启即可恢复永久固定 MAC。详见 [图文修复教程](FACTORY-REPAIR-ZH.md)。
 
 **问：还能刷回原厂吗？**
 答：能。刷原厂机时会自动生成 512 MB 救砖包，原厂引导、设备身份和原厂系统都在里面，用 Wiro 救砖整片写回。
@@ -196,4 +210,4 @@ Wiro iStore 把 XG2010G 从运营商定制的原厂光猫固件，完整移植�
 
 本项目为非官方社区固件，与 Gemtek、Airoha、各运营商、OpenWrt、iStoreOS 均无关。刷机有风险，因刷机造成的损坏由使用者自行承担。
 
-<sub>XG2010G 刷机 · XG2010G OpenWrt · XG2010G iStoreOS · XG2010G 固件 · Gemtek XG2010G · Airoha AN7581 OpenWrt · EN7581 OpenWrt · 10G PON 光猫刷机 · 万兆光猫 OpenWrt · XG-PON 光猫 OpenWrt · GPON 光猫 OpenWrt · 光猫刷 OpenWrt · 免拆机刷机 · 免 TTL 刷机 · 一键刷机 · 救砖</sub>
+<sub>XG2010G 刷机 · XG2010G OpenWrt · XG2010G iStoreOS · XG2010G 固件 · Gemtek XG2010G · Airoha AN7581 OpenWrt · EN7581 OpenWrt · 10G PON 光猫刷机 · 万兆光猫 OpenWrt · XG-PON 光猫 OpenWrt · GPON 光猫 OpenWrt · 光猫刷 OpenWrt · 免拆机刷机 · 免 TTL 刷机 · 一键刷机 · 救砖 · XG2010G 重启变 MAC · XG2010G 随机 MAC · XG2010G 丢原厂备份 · XG2010G 没有原厂 bin · XG2010G factory.bin 修复 · XG2010G 重建 UBI 变 MAC · XG2010G DSD 恢复</sub>
